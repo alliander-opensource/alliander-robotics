@@ -14,6 +14,7 @@ from tf2_ros import Buffer
 from alliander_nav2.speed_control import Speed, SpeedControl
 
 DOCKING_STAGING_SPEED = Speed(linear=0.2, angular=0.314)
+TIMEOUT = 180  # Seconds
 
 
 class DockingControl:
@@ -47,11 +48,19 @@ class DockingControl:
 
         self.busy = False
         self.canceled = False
+        self.start_time = 0
 
     def cancel(self) -> None:
         """Cancel the docking process."""
         self.canceled = True
         self.logger.info("Canceling docking process...")
+
+    def cancel_on_timeout(self) -> None:
+        """Cancel the docking process if it has exceeded the timeout."""
+        time_elapsed = time.time() - self.start_time
+        if time_elapsed > TIMEOUT:
+            self.logger.warn("Docking process timed out.")
+            self.cancel()
 
     def undock_robot(self) -> bool:
         """Undock the robot.
@@ -65,7 +74,9 @@ class DockingControl:
         self.busy = True
         self.canceled = False
         self.basic_navigator.undockRobot()
+        self.start_time = time.time()
         while not self.basic_navigator.isTaskComplete():
+            self.cancel_on_timeout()
             if self.canceled:
                 self.basic_navigator.cancelTask()
                 self.busy = False
@@ -120,14 +131,15 @@ class DockingControl:
         """
         pose_in_map_frame = PoseStamped()
         pose_in_map_frame.header.frame_id = "map"
+        self.start_time = time.time()
         while True:
             if not self.transform_pose(pose_in_dock_frame, pose_in_map_frame):
                 return False
-
             self.basic_navigator.goToPose(pose_in_map_frame)
             if self.basic_navigator.isTaskComplete():
                 break
             while not self.basic_navigator.isTaskComplete():
+                self.cancel_on_timeout()
                 if self.canceled:
                     self.basic_navigator.cancelTask()
                     return False
@@ -153,7 +165,9 @@ class DockingControl:
         self.basic_navigator.dockRobotByPose(
             pose_in_map_frame, "charging_dock", nav_to_dock=False
         )
+        self.start_time = time.time()
         while not self.basic_navigator.isTaskComplete():
+            self.cancel_on_timeout()
             if self.canceled:
                 self.basic_navigator.cancelTask()
                 return False

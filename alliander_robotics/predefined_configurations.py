@@ -517,6 +517,7 @@ class PredefinedConfigurations:
     def config_panther_docking(self) -> None:  # noqa: D102
         # Robot:
         vehicle = Vehicle("panther", (-1, 0, 0.2))
+        vehicle.e_stop_initial_state = False
         vehicle.charging_receiver = True
         vehicle.nav2_config.navigation = True
         vehicle.nav2_config.slam = True
