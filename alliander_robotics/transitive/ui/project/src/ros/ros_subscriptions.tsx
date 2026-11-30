@@ -15,7 +15,7 @@ export interface Subscriptions {
   battery: number | null;
   estop: boolean | null;
   position: [number, number] | null;
-  reachedCount: number | null;
+  reachedCount: number;
   plan: [number, number][] | null;
 }
 
@@ -24,7 +24,7 @@ export function Subscriptions(namespace: string) {
   const [battery, setBattery] = useState<number | null>(null);
   const [estop, setEstop] = useState<boolean | null>(null);
   const [position, setPosition] = useState<[number, number] | null>(null);
-  const [reachedCount, setReachedCount] = useState<number | null>(null);
+  const [reachedCount, setReachedCount] = useState<number>(0);
   const [plan, setPlan] = useState<[number, number][] | null>(null);
 
   const subscription_list: Subscription[] = [
