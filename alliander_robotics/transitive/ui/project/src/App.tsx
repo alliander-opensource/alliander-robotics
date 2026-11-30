@@ -14,31 +14,28 @@ import { StatusPanel } from "./panels/StatusPanel";
 import { WaypointPanel } from "./panels/WaypointPanel";
 import { WindowsPanel } from "./panels/WindowsPanel";
 import { createRos } from "./ros/ros";
-import { UseWaypoints } from "./waypoint/useWaypoints";
+import { Status } from "./status";
+import { useWaypoints } from "./waypoint/useWaypoints";
 
 const DEFAULT_DEVICE: Device = "simulation";
 
 function App() {
   const [device, setDevice] = useState<Device>(DEFAULT_DEVICE);
+  const [status] = useState<Status>(() => new Status());
   const namespace = device === "lynx" ? "lynx" : "panther";
   const ros = createRos(namespace);
-  const wp = UseWaypoints();
-
-  // TODO: Can this be defined inside the MissionPanel? Difficult because the map also needs to know if the mission is active.
-  const [missionActive, setMissionActive] = useState(false);
+  const wp = useWaypoints(ros, status);
 
   // UI Components:
-  const map = <MapComponent ros={ros} wp={wp} missionActive={missionActive} />;
+  const map = <MapComponent ros={ros} wp={wp} />;
 
   // Panels:
   const devicePanel = <DevicePanel device={device} setDevice={setDevice} />;
   const windowsPanel = <WindowsPanel device={device} ros={ros} />;
   const statusPanel = <StatusPanel ros={ros} />;
   const controlPanel = <ControlPanel ros={ros} />;
+  const missionPanel = <MissionPanel ros={ros} wp={wp} status={status} />;
   const waypointPanel = <WaypointPanel wp={wp} />;
-  const missionPanel = (
-    <MissionPanel ros={ros} wp={wp} onMissionActiveChange={setMissionActive} />
-  );
 
   // Sections:
   const mapSection = <div className="mapSection">{map}</div>;

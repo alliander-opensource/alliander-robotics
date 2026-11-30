@@ -7,14 +7,23 @@ export class Waypoint {
   lat: number;
   lng: number;
   rot: number | null;
-  selected: boolean;
+
+  reached: boolean = false;
+  current: boolean = false;
 
   constructor(id: number, lat: number, lng: number, rot: number | null = null) {
     this.id = id;
     this.lat = lat;
     this.lng = lng;
     this.rot = rot;
-    this.selected = false;
+  }
+
+  setReached(reached: boolean) {
+    this.reached = reached;
+  }
+
+  setCurrent(current: boolean) {
+    this.current = current;
   }
 
   rot_deg(): number | null {

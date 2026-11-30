@@ -16,9 +16,8 @@ import {
   useMap,
   useMapEvents,
 } from "react-leaflet";
-import { pendingWaypoints } from "../missionHelpers";
 import type { Ros } from "../ros/ros";
-import type { UseWaypoints } from "../waypoint/useWaypoints";
+import type { useWaypoints } from "../waypoint/useWaypoints";
 import { WaypointMarker } from "../waypoint/Waypoint";
 import "./Map.css";
 
@@ -83,18 +82,11 @@ function Controls({
 export function MapComponent({
   ros,
   wp,
-  missionActive,
 }: Readonly<{
   ros: Ros;
-  wp: ReturnType<typeof UseWaypoints>;
-  missionActive: boolean;
+  wp: ReturnType<typeof useWaypoints>;
 }>) {
   const route: [number, number][] = wp.waypoints.map((w) => [w.lat, w.lng]);
-
-  const current = missionActive
-    ? (pendingWaypoints(wp.waypoints, wp.reached)[0]?.id ?? null)
-    : null;
-
   const position = ros.subscriptions.position;
   const plan = ros.subscriptions.plan;
   const map = (
@@ -108,16 +100,7 @@ export function MapComponent({
       <RobotPane />
       {route.length > 1 && <Polyline positions={route} />}
       {wp.waypoints.map((w, i) => (
-        <WaypointMarker
-          key={w.id}
-          index={i}
-          waypoint={w}
-          reached={wp.reached.has(w.id)}
-          current={w.id === current}
-          onMove={wp.onMove}
-          onRemove={wp.onRemove}
-          onRotate={wp.onRotate}
-        />
+        <WaypointMarker key={w.id} index={i} waypoint={w} waypoints={wp} />
       ))}
       {position && (
         <CircleMarker
