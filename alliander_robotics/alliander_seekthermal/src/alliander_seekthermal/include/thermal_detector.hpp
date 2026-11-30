@@ -1,3 +1,5 @@
+#include <alliander_interfaces/msg/hotspot.hpp>
+#include <alliander_interfaces/msg/hotspot_multi_array.hpp>
 #include <opencv2/opencv.hpp>
 #include <rclcpp/publisher.hpp>
 #include <rclcpp/rclcpp.hpp>
@@ -27,6 +29,7 @@ class ThermalDetector : public rclcpp::Node {
   cv::Mat threshold(const cv::Mat data);
   void removeNoise(const cv::Mat mask);
   std::vector<Hotspot> createHotspots(const cv::Mat mask);
+  void publishHotspots(const std::vector<Hotspot>& hotspots);
   void overlayHotspots(const cv::Mat& mask,
                        const std::vector<Hotspot>& hotspots);
 
@@ -36,6 +39,8 @@ class ThermalDetector : public rclcpp::Node {
 
   // for debugging, remove later
   sensor_msgs::msg::Image image_;
+  rclcpp::Publisher<alliander_interfaces::msg::HotspotMultiArray>::SharedPtr
+      pub_hotspots_;
   rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr pub_hotspots_image_;
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr sub_image_;
   void publishDebugImage(cv::Mat mat);

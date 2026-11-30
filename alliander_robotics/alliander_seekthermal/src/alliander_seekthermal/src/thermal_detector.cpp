@@ -9,6 +9,7 @@
 #include <rclcpp/create_timer.hpp>
 #include <sensor_msgs/image_encodings.hpp>
 
+#include "alliander_interfaces/msg/hotspot_multi_array.hpp"
 #include "std_msgs/msg/float32_multi_array.hpp"
 #include "std_msgs/msg/header.hpp"
 
@@ -23,8 +24,11 @@ ThermalDetector::ThermalDetector() : rclcpp::Node("thermal_detector") {
   timer_ = create_wall_timer(std::chrono::milliseconds(250),
                              [this]() { onTimer(); });
 
+  pub_hotspots_ =
+      create_publisher<alliander_interfaces::msg::HotspotMultiArray>(
+          "/topic_out_hotspots", 1);
   pub_hotspots_image_ =
-      create_publisher<sensor_msgs::msg::Image>("/topic_out_hotspots", 1);
+      create_publisher<sensor_msgs::msg::Image>("/topic_out_hotspots_image", 1);
 }
 
 void ThermalDetector::dataCallback(
@@ -53,7 +57,10 @@ void ThermalDetector::onTimer() {
   // create Hotspots with centroid, temperature, etc
   auto hotspots = createHotspots(mask);
 
-  // overlay the hotspots and publish
+  // publish hotspot locations
+  publishHotspots(hotspots);
+
+  // overlay the hotspots and publish image
   overlayHotspots(mask, hotspots);
 }
 
@@ -112,6 +119,25 @@ std::vector<Hotspot> ThermalDetector::createHotspots(const cv::Mat mask) {
   }
 
   return hotspots;
+}
+
+void ThermalDetector::publishHotspots(const std::vector<Hotspot>& hotspots) {
+  alliander_interfaces::msg::HotspotMultiArray msg;
+  msg.header.stamp = get_clock()->now();
+
+  for (auto const& hotspot : hotspots) {
+    alliander_interfaces::msg::Hotspot h;
+    h.header.stamp = get_clock()->now();
+    h.centroid.x = hotspot.centroid.x;
+    h.centroid.y = hotspot.centroid.y;
+    h.mean_temperature = hotspot.mean_temperature;
+    h.max_temperature = hotspot.max_temperature;
+    h.area = hotspot.area;
+
+    msg.hotspots.emplace_back(h);
+  }
+
+  pub_hotspots_->publish(msg);
 }
 
 void ThermalDetector::overlayHotspots(const cv::Mat& mask,

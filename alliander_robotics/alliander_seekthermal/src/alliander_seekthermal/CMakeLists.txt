@@ -15,6 +15,7 @@ find_package(rclcpp REQUIRED)
 find_package(rclpy REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(alliander_interfaces REQUIRED)
 
 # Debug dependency
 find_package(cv_bridge REQUIRED)
@@ -26,6 +27,7 @@ ament_python_install_package(${PROJECT_NAME})
 include_directories(include)
 add_executable(thermal_detector_node src/thermal_detector.cpp src/thermal_detector_node.cpp)
 ament_target_dependencies(thermal_detector_node
+  alliander_interfaces
   cv_bridge
   rclcpp
   sensor_msgs
