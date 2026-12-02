@@ -44,7 +44,7 @@ class IsSystemHealthy : public BT::ConditionNode {
     sub_options.callback_group = callback_group_;
 
     sub_ = node_->create_subscription<diagnostic_msgs::msg::DiagnosticArray>(
-        "/system/diagnostics", 10,
+        "/diagnostics", 10,
         std::bind(&IsSystemHealthy::callback, this, std::placeholders::_1),
         sub_options);
 

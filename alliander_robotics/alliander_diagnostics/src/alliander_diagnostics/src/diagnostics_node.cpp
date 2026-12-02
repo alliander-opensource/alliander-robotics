@@ -8,7 +8,7 @@
 
 DiagnosticsNode::DiagnosticsNode(rclcpp::Node::SharedPtr node) : node_(node) {
   pub_diag = node_->create_publisher<diagnostic_msgs::msg::DiagnosticArray>(
-      "/system/diagnostics", 10);
+      "/diagnostics", 10);
 
   std::vector<std::string> modules =
       node_->get_parameter("modules").as_string_array();
