@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: Alliander N. V.
+
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# position in percentages
+float64 position
+# voltage is in the sim always 24
+float64 voltage
+# current is in the sim usually the set value
+float64 current
+# Live closure speed magnitude in percentage points per second (always >= 0).
+float64 velocity

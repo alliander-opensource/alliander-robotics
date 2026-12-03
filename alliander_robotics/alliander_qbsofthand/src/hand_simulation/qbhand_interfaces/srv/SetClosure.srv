@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: Alliander N. V.
+
+# SPDX-License-Identifier: Apache-2.0
+
+# Hardware API position target in percent [0, 100]. The simulator maps this through
+# its empirical hardware-position-to-control-joint-angle calibration.
+float64 position
+# Requested speed in percent, matching qbSoftHandIndustryAPI::setClosure() [12.5, 100].
+float64 speed
+# Requested maximum motor current in milliamperes [250, 400].
+uint32 max_current_ma
+---
+# False means the request failed validation or exceeded a configured current ceiling.
+bool accepted
+# Accepted closure position in percent.
+float64 accepted_position
+# Estimated motion duration from the simulator's kinematic profile, in seconds.
+float64 estimated_duration_sec
+# Human-readable acceptance or rejection detail.
+string message

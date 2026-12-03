@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: Alliander N. V.
+
+# SPDX-License-Identifier: Apache-2.0
+
+float64 closure
+float64 velocity
+float64 current
+---
+bool success
+string message
