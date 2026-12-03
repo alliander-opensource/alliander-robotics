@@ -27,6 +27,7 @@
 #include "sensor_msgs/msg/joint_state.hpp"
 #include "std_srvs/srv/empty.hpp"
 
+using qbhand_simulation::JointStateSimulator;
 using SetClosure = qbhand_interfaces::srv::SetClosure;
 using GetStatistics = qbhand_interfaces::srv::GetStatistics;
 
@@ -296,4 +297,3 @@ TEST_F(JointStateSimulatorTest, PublishesControlAndMimicJointPositions) {
   EXPECT_NEAR(last_joint_state_.position[finger_index],
               2.0 * last_joint_state_.position[control_index], 1e-9);
 }
-
