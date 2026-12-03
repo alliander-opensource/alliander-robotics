@@ -18,3 +18,4 @@ bt_navigator:
       - follow_path_error_code
     plugin_lib_names:
     - bt_is_system_healthy_node
+    - bt_nodes

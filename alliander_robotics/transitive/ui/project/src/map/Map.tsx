@@ -7,10 +7,10 @@ import MyLocationIcon from "@mui/icons-material/MyLocation";
 import Button from "@mui/material/Button";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
-  CircleMarker,
   MapContainer,
+  Marker,
   Polyline,
   TileLayer,
   useMap,
@@ -19,6 +19,7 @@ import {
 import type { Ros } from "../ros/ros";
 import type { useWaypoints } from "../waypoint/useWaypoints";
 import { WaypointMarker } from "../waypoint/Waypoint";
+import { robotIcon } from "./Icons";
 import "./Map.css";
 
 const HOME: [number, number] = [52.06, 5.38];
@@ -88,6 +89,11 @@ export function MapComponent({
 }>) {
   const route: [number, number][] = wp.waypoints.map((w) => [w.lat, w.lng]);
   const position = ros.subscriptions.position;
+  const icon = useMemo(
+    () => robotIcon(ros.subscriptions.heading),
+    [ros.subscriptions.heading],
+  );
+  const marker = <Marker position={position} icon={icon} />;
   const plan = ros.subscriptions.plan;
   const map = (
     <MapContainer center={position ?? HOME} zoom={ZOOM} maxZoom={MAX_ZOOM}>
@@ -102,14 +108,7 @@ export function MapComponent({
       {wp.waypoints.map((w, i) => (
         <WaypointMarker key={w.id} index={i} waypoint={w} waypoints={wp} />
       ))}
-      {position && (
-        <CircleMarker
-          center={position}
-          radius={5}
-          fillOpacity={1}
-          pane={ROBOT_PANE}
-        />
-      )}
+      {position && marker}
       {plan && <Polyline positions={plan} color="rgb(25, 255, 0)" />}
       <ClickToAdd onAdd={wp.onAdd} />
       <Controls position={position} />

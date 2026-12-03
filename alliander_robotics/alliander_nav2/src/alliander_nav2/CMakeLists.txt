@@ -8,6 +8,7 @@ project(alliander_nav2)
 # CMake dependencies:
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)
+find_package(behaviortree_cpp REQUIRED)
 find_package(nav2_behavior_tree REQUIRED)
 find_package(nav2_msgs REQUIRED)
 find_package(alliander_interfaces REQUIRED)
@@ -56,7 +57,7 @@ ament_target_dependencies(keepout_zone_manager
   tf2_ros
   alliander_interfaces
 )
-target_link_libraries(keepout_zone_manager 
+target_link_libraries(keepout_zone_manager
   PkgConfig::GEOGRAPHICLIB
   ${OpenCV_LIBS})
 install(
@@ -108,5 +109,15 @@ ament_target_dependencies(path_to_geopath_node
 )
 target_link_libraries(path_to_geopath_node PkgConfig::GEOGRAPHICLIB)
 install(TARGETS path_to_geopath_node DESTINATION lib/${PROJECT_NAME})
+
+# bt_nodes
+add_library(bt_nodes SHARED src/bt_nodes.cpp)
+target_include_directories(bt_nodes PRIVATE include)
+ament_target_dependencies(bt_nodes
+  geometry_msgs
+  behaviortree_cpp
+)
+target_compile_definitions(bt_nodes PRIVATE BT_PLUGIN_EXPORT)
+install(TARGETS bt_nodes LIBRARY DESTINATION lib)
 
 ament_package()
