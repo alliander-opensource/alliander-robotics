@@ -32,9 +32,10 @@ class LLDQBSoftHandSimulation : public IQBSoftHandIndustry {
    * @param node ROS 2 node used to create simulator service clients.
    * @param state_callback Function called whenever the hand state changes.
    */
-  LLDQBSoftHandSimulation(rclcpp::Node::SharedPtr node,
-                          std::function<void(HandState)> state_callback);
-  /**
+    LLDQBSoftHandSimulation(rclcpp::Node::SharedPtr node,
+                            std::function<void(HandState)> state_callback);
+
+    /**
    * @brief Destroy the LLDQBSoftHandSimulation object
    */
   ~LLDQBSoftHandSimulation() override;

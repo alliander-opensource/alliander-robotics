@@ -9,10 +9,12 @@
 #include <thread>
 
 #include "../interfaces/IQBSoftHandIndustry.hpp"
+#include "../interfaces/qbsofthand_industry_api.h"
 
-class LLDQBSoftHand : public IQBSoftHandIndustry {
- public:
-  /**
+class LLDQBSoftHand : public IQBSoftHandIndustry
+{
+public:
+    /**
    * @brief Construct a new LLDQBSoftHand object
    * @throws std::runtime_error if the qb SoftHand Industry API fails to
    * initialize or set Ethercat connection mode or hand side.

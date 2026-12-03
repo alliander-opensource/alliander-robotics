@@ -253,11 +253,13 @@ class HandStateMachine {
                             Event::GET_VELOCITY,   Event::STOP};
 
     std::string result = "\nAvailable commands:";
-    for (const Event event : events) {
-      if (!result.empty()) {
-        result += "\n-----\n";
-      }
-      result += "Command: " + event_to_string(event) +
+    for (const Event event : events)
+        {
+            if (!result.empty())
+            {
+                result += "\n-----\n";
+            }
+            result += "Command: " + event_to_string(event) +
                 "\n Info: " + get_event_info(event);
     }
     return result;

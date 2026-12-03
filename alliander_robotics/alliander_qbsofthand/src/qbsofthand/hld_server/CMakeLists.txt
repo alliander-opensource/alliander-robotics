@@ -22,6 +22,7 @@ find_package(Boost REQUIRED)
 set(LLD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../lld)
 set(HLD_CLIENT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../hld_client)
 set(TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../test)
+set(LIBS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../libs)
 
 if (NOT DEFINED QBDEVICE_API_DIR)
     set(QBDEVICE_API_DIR "$ENV{QBDEVICE_API_DIR}")
@@ -73,6 +74,29 @@ ament_target_dependencies(lld_simulation rclcpp qbhand_interfaces)
 foreach (lib lld_ethernet lld_serial lld_simulation)
     target_include_directories(${lib} PUBLIC ../include)
 endforeach ()
+
+find_program(CLANG_FORMAT clang-format)
+
+if (CLANG_FORMAT)
+    if (NOT DEFINED CLANG_FORMAT_STYLE)
+        set(CLANG_FORMAT_STYLE file)
+    endif ()
+
+    file(GLOB_RECURSE ALL_SOURCE_FILES
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/include/*.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp
+            ${CMAKE_CURRENT_SOURCE_DIR}../test/*.cpp
+    )
+
+    add_custom_target(clang-format
+            COMMAND ${CLANG_FORMAT} -i --style=${CLANG_FORMAT_STYLE} ${ALL_SOURCE_FILES}
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+else ()
+    message(WARNING "clang-format not found in PATH")
+endif ()
 
 add_library(hld_server_core
         src/HLDServer.cpp

@@ -15,25 +15,34 @@
  * configuration cannot be set.
  */
 LLDQBSoftHand::LLDQBSoftHand(const std::string& device_ip)
-    : IQBSoftHandIndustry(), robot_hand_(device_ip, 2) {
-  if (robot_hand_.setEthercatConnection(true) !=
-      0) {  // true for Ethercat, false for Ethernet
+    : IQBSoftHandIndustry(), robot_hand_(device_ip, 2)
+{
+    if (robot_hand_.setEthercatConnection(true) !=
+        0)
+    {
+        // true for Ethercat, false for Ethernet
     throw std::runtime_error("Failed to set Ethercat connection mode.");
   }
 
-  if (robot_hand_.setHandSide(true) !=
-      0) {  // true for Right-Hand, false for Left-Hand
-    throw std::runtime_error("Failed to set hand side to right.");
-  }
+    if (robot_hand_.setHandSide(true) !=
+        0)
+    {
+        // true for Right-Hand, false for Left-Hand
+        throw std::runtime_error("Failed to set hand side to right.");
+    }
 
-  queue_thread_ = std::thread([this]() {
-    while (robot_hand_.getWaitForStableGrasp()) {
-      if (!command_queue_.empty()) {
-        std::cout << robot_hand_.getStatisticsFull() << std::endl;
-        auto [position, velocity, current] = command_queue_.front();
-        command_queue_.pop();
-        send_move_command(position, velocity, current);
-        if (robot_hand_.waitForTargetReached() != 0) {
+    queue_thread_ = std::thread([this]()
+    {
+        while (robot_hand_.getWaitForStableGrasp())
+        {
+            if (!command_queue_.empty())
+            {
+                std::cout << robot_hand_.getStatisticsFull() << std::endl;
+                auto [position, velocity, current] = command_queue_.front();
+                command_queue_.pop();
+                send_move_command(position, velocity, current);
+                if (robot_hand_.waitForTargetReached() != 0)
+                {
           throw std::runtime_error("Failed to wait for target reached.");
         }
       }
@@ -50,15 +59,20 @@ LLDQBSoftHand::LLDQBSoftHand(const std::string& device_ip)
  * @return int8_t 0 on success, or -1 if a command value is out of range.
  */
 int8_t LLDQBSoftHand::set_closure(const double position, const double velocity,
-                                  const double current) {
-  if (position < 0.0 || position > 100.0 || velocity < 12.5 ||
-      velocity > 100.0 || current < 62.5 || current > 100.0) {
+                                  const double current)
+{
+    if (position < 0.0 || position > 100.0 || velocity < 12.5 ||
+        velocity > 100.0 || current < 62.5 || current > 100.0)
+    {
     return -1;  // Out of range
   }
 
-  if (robot_hand_.getWaitForStableGrasp()) {
-    command_queue_.emplace(position, velocity, current);
-  } else {
+  if (robot_hand_.getWaitForStableGrasp())
+    {
+        command_queue_.emplace(position, velocity, current);
+    }
+    else
+    {
     return send_move_command(position, velocity, current);
   }
 
@@ -75,9 +89,11 @@ int8_t LLDQBSoftHand::set_closure(const double position, const double velocity,
  */
 int8_t LLDQBSoftHand::send_move_command(const double position,
                                         const double velocity,
-                                        const double current) {
-  if (position < 0.0 || position > 100.0 || velocity < 12.5 ||
-      velocity > 100.0 || current < 62.5 || current > 100.0) {
+                                        const double current)
+{
+    if (position < 0.0 || position > 100.0 || velocity < 12.5 ||
+        velocity > 100.0 || current < 62.5 || current > 100.0)
+    {
     return -1;  // Out of range
   }
 
@@ -132,8 +148,9 @@ void LLDQBSoftHand::stop() {
  * @return int8_t 0 on success, or -3 if communication is lost.
  */
 int8_t LLDQBSoftHand::wait_for_target_reached(const double /*threshold*/,
-                                              const double /*timeout_sec*/) {
-  return static_cast<int8_t>(robot_hand_.waitForTargetReached());
+                                              const double /*timeout_sec*/)
+{
+    return static_cast<int8_t>(robot_hand_.waitForTargetReached());
 }
 
 /**
@@ -172,9 +189,10 @@ bool LLDQBSoftHand::is_holding_something() {
   }
 
   constexpr double MIN_CUR_FOR_HOLDING = 105.0;
-  if (get_current() > MIN_CUR_FOR_HOLDING) {
-    return true;
-  }
+  if (get_current() > MIN_CUR_FOR_HOLDING)
+    {
+        return true;
+    }
 
   return false;
 }
