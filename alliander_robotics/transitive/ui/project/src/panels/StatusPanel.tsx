@@ -27,6 +27,10 @@ export function StatusPanel({ ros }: Readonly<{ ros: Ros }>) {
             <TableCell>E-Stop:</TableCell>
             <TableCell>{String(ros.subscriptions.estop)}</TableCell>
           </TableRow>
+          <TableRow>
+            <TableCell>Heading:</TableCell>
+            <TableCell>{String(ros.subscriptions.heading?.toFixed(0))}</TableCell>
+          </TableRow>
         </TableBody>
       </Table>
     </div>
