@@ -27,12 +27,11 @@
 #include "sensor_msgs/msg/joint_state.hpp"
 #include "std_srvs/srv/empty.hpp"
 
-namespace qbhand_simulation {
 using SetClosure = qbhand_interfaces::srv::SetClosure;
 using GetStatistics = qbhand_interfaces::srv::GetStatistics;
 
 class JointStateSimulatorTest : public ::testing::Test {
-protected:
+ protected:
   static void SetUpTestSuite() { rclcpp::init(0, nullptr); }
 
   static void TearDownTestSuite() { rclcpp::shutdown(); }
@@ -173,7 +172,7 @@ protected:
   rclcpp::Client<GetStatistics>::SharedPtr statistics_client_;
   rclcpp::Client<std_srvs::srv::Empty>::SharedPtr stop_client_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr
-  joint_state_subscription_;
+      joint_state_subscription_;
   std::shared_ptr<rclcpp::executors::SingleThreadedExecutor> executor_;
   std::thread executor_thread_;
   std::mutex joint_state_mutex_;
@@ -194,10 +193,10 @@ TEST_F(JointStateSimulatorTest, RejectsInvalidSetClosureRequests) {
   const double nan = std::numeric_limits<double>::quiet_NaN();
   const double infinity = std::numeric_limits<double>::infinity();
   const std::vector<std::tuple<double, double, uint32_t>> invalid_requests = {
-      {-0.01, 100.0, 300}, {100.01, 100.0, 300}, {nan, 100.0, 300},
-      {infinity, 100.0, 300}, {50.0, 12.49, 300}, {50.0, 100.01, 300},
-      {50.0, nan, 300}, {50.0, infinity, 300}, {50.0, 100.0, 249},
-      {50.0, 100.0, 401}, {50.0, 100.0, 301}};
+      {-0.01, 100.0, 300},    {100.01, 100.0, 300},  {nan, 100.0, 300},
+      {infinity, 100.0, 300}, {50.0, 12.49, 300},    {50.0, 100.01, 300},
+      {50.0, nan, 300},       {50.0, infinity, 300}, {50.0, 100.0, 249},
+      {50.0, 100.0, 401},     {50.0, 100.0, 301}};
 
   for (const auto& [position, speed, current] : invalid_requests) {
     const auto response = send_position(position, speed, current);
@@ -278,8 +277,8 @@ TEST_F(JointStateSimulatorTest, StopClearsActiveMotion) {
 TEST_F(JointStateSimulatorTest, PublishesControlAndMimicJointPositions) {
   std::unique_lock<std::mutex> lock(joint_state_mutex_);
   ASSERT_TRUE(joint_state_condition_.wait_for(
-    lock, std::chrono::seconds(2),
-    [this]() { return joint_state_received_; }));
+      lock, std::chrono::seconds(2),
+      [this]() { return joint_state_received_; }));
 
   const auto control_joint =
       std::find(last_joint_state_.name.begin(), last_joint_state_.name.end(),
@@ -297,4 +296,4 @@ TEST_F(JointStateSimulatorTest, PublishesControlAndMimicJointPositions) {
   EXPECT_NEAR(last_joint_state_.position[finger_index],
               2.0 * last_joint_state_.position[control_index], 1e-9);
 }
-} // namespace qbhand_simulation
+
