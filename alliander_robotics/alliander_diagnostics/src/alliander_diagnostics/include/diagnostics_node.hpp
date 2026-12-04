@@ -6,9 +6,14 @@
 #define DIAGNOSTICS_NODE_HPP_
 
 #include <diagnostic_msgs/msg/diagnostic_array.hpp>
+#include <nav2_msgs/msg/costmap.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/msg/compressed_image.hpp>
+#include <sensor_msgs/msg/imu.hpp>
+#include <sensor_msgs/msg/point_cloud2.hpp>
 
 #include "base_diagnostics.hpp"
+#include "gps_diagnostics.hpp"
 
 /**
  * @brief Node responsible for collecting and publishing diagnostics.
@@ -23,7 +28,7 @@ class DiagnosticsNode {
    * @brief Construct the diagnostics node.
    * @param node The ROS2 node.
    */
-  DiagnosticsNode(rclcpp::Node::SharedPtr node);
+  explicit DiagnosticsNode(rclcpp::Node::SharedPtr node);
 
  private:
   /// ROS2 node used for logging, parameters and communication.
