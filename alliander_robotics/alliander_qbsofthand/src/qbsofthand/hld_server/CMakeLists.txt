@@ -23,9 +23,6 @@ set(LLD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../lld)
 set(HLD_CLIENT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../hld_client)
 set(TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../test)
 
-# qbrobotics API: wordt NIET meegeleverd in de repo, maar tijdens de Docker-build
-# opgehaald en gebouwd. Het pad naar de gebouwde libs komt uit QBDEVICE_API_DIR
-# (CMake-variabele of environment variable).
 if (NOT DEFINED QBDEVICE_API_DIR)
     set(QBDEVICE_API_DIR "$ENV{QBDEVICE_API_DIR}")
 endif ()
@@ -37,8 +34,8 @@ find_library(QB_DRIVER_LIB NAMES qbrobotics_driver_IN
 
 if (NOT QB_SERIAL_LIB OR NOT QB_DRIVER_LIB)
     message(FATAL_ERROR
-            "qbrobotics libs niet gevonden in '${QBDEVICE_API_DIR}'. "
-            "Zet QBDEVICE_API_DIR naar de map met de gebouwde qbdevice-api libs.")
+            "qbrobotics libs not found in '${QBDEVICE_API_DIR}'. "
+            "Set QBDEVICE_API_DIR to the folder with the build qbdevice-api libs.")
 endif ()
 
 # Header van de industry-API (ook uit qbshin-ros)
