@@ -17,11 +17,11 @@
 LLDQBSoftHandSerial::LLDQBSoftHandSerial(
     const std::string& device_adres, const uint32_t baud_rate,
     std::function<void(HandState)> state_callback)
-  : IQBSoftHandIndustry(),
-    serial_(device_adres, baud_rate),
-    is_queueing_(false),
-    running_(true),
-    state_callback_(std::move(state_callback)) {
+    : IQBSoftHandIndustry(),
+      serial_(device_adres, baud_rate),
+      is_queueing_(false),
+      running_(true),
+      state_callback_(std::move(state_callback)) {
   queue_thread_ = std::thread([this]() {
     while (running_) {
       if (is_queueing_ && !command_queue_.empty()) {
@@ -29,7 +29,7 @@ LLDQBSoftHandSerial::LLDQBSoftHandSerial(
         command_queue_.pop();
         send_move_command(command);
         wait_for_target_reached(
-            0.5, 10.0); // Wait for the hand to reach the target position
+            0.5, 10.0);  // Wait for the hand to reach the target position
       } else {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
       }
@@ -49,7 +49,7 @@ int8_t LLDQBSoftHandSerial::set_closure(const double position,
                                         const double current) {
   if (position < 0.0 || position > 100.0 || velocity < 12.5 ||
       velocity > 100.0 || current < 62.5 || current > 100.0) {
-    return -1; // Out of range
+    return -1;  // Out of range
   }
 
   std::string command =
@@ -71,7 +71,7 @@ int8_t LLDQBSoftHandSerial::set_closure(const double position,
     return send_move_command(command);
   }
 
-  return 0; // Success
+  return 0;  // Success
 }
 
 bool LLDQBSoftHandSerial::is_initialized() { return true; }
@@ -125,7 +125,7 @@ double LLDQBSoftHandSerial::get_velocity() {
 int8_t LLDQBSoftHandSerial::wait_for_target_reached(const double threshold,
                                                     const double timeout_sec) {
   std::this_thread::sleep_for(std::chrono::milliseconds(
-      200)); // Allow some time for the command to be processed
+      200));  // Allow some time for the command to be processed
   const auto start_time = std::chrono::steady_clock::now();
   const std::chrono::duration<double> timeout_duration =
       std::chrono::duration<double>(timeout_sec);
@@ -137,12 +137,12 @@ int8_t LLDQBSoftHandSerial::wait_for_target_reached(const double threshold,
 
     const double curr_pos = get_position();
     if (std::abs(curr_pos - prev_pos) < threshold) {
-      return 0; // Target reached
+      return 0;  // Target reached
     }
     prev_pos = curr_pos;
 
     if (std::chrono::steady_clock::now() - start_time >= timeout_duration) {
-      return -1; // Timeout
+      return -1;  // Timeout
     }
   }
 }
@@ -150,11 +150,11 @@ int8_t LLDQBSoftHandSerial::wait_for_target_reached(const double threshold,
 int8_t LLDQBSoftHandSerial::send_move_command(const std::string& command) {
   state_callback_(HandState::MOVING);
   serial_.write(command);
-  serial_.read(); // Read the response to clear the buffer
-  serial_.read(); // Read the response to clear the buffer
-  serial_.read(); // Read the response to clear the buffer
+  serial_.read();  // Read the response to clear the buffer
+  serial_.read();  // Read the response to clear the buffer
+  serial_.read();  // Read the response to clear the buffer
   state_callback_(HandState::IDLE);
-  return 0; // Success
+  return 0;  // Success
 }
 
 void LLDQBSoftHandSerial::stop() {
@@ -184,8 +184,8 @@ bool LLDQBSoftHandSerial::is_moving() {
 bool LLDQBSoftHandSerial::is_holding_something() {
   const double pos = get_position();
   if (pos < 30) {
-    return false; // If the hand is not closed enough, it cannot be holding
-    // anything
+    return false;  // If the hand is not closed enough, it cannot be holding
+                   // anything
   }
 
   constexpr double MIN_CUR_FOR_HOLDING = 105.0;

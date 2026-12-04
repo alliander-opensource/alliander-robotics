@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: Alliander N. V.
+#
+# SPDX-License-Identifier: Apache-2.0
+services:
+  alliander_qbsofthand:
+    image: allianderrobotics/qbsofthand
+    container_name: alliander_qbsofthand
+    # USB device is not always found right after boot
+    restart: on-failure:3
+    network_mode: host
+    # Required for the serial port of the hand (/dev/ttyACM0), also with hotplug
+    privileged: true
+    mem_limit: 2gb
+    tty: true
+    env_file:
+      - .env
+    volumes:
+      - "/dev:/dev"
+    # Real hand: simulation=false. Set to true for the simulation (requires rviz/X11).
+    command: ["/bin/bash", "-c", "ros2 run hld_server hld_server --ros-args -p simulation:=false"]
