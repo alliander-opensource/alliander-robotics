@@ -10,8 +10,8 @@ SPDX-License-Identifier: Apache-2.0
     <name>qbsofthand</name>
     <version>1.0.0</version>
     <description>Package for the usage of the IQB SoftHand</description>
-    <author email="robotwor@outlook.com">HAN - WOR Project 26/27</author>
-    <maintainer email="robotwor@outlook.com">HAN - WOR Project 26/27</maintainer>
+    <author email="robotwor@outlook.com"> HAN - WOR Project 26/27 </author>
+    <maintainer email="robotwor@outlook.com"> HAN - WOR Project 26/27 </maintainer>
     <license>Apache-2.0</license>
 
     <buildtool_depend>ament_cmake</buildtool_depend>

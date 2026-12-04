@@ -3,40 +3,40 @@
 // # SPDX-License-Identifier: Apache-2.0
 
 #pragma once
+#include <qbsofthand_industry_api.h>
+
 #include <queue>
 #include <thread>
 
 #include "../interfaces/IQBSoftHandIndustry.hpp"
-#include "../interfaces/qbsofthand_industry_api.h"
 
-class LLDQBSoftHand : public IQBSoftHandIndustry
-{
-public:
-    /**
+class LLDQBSoftHand : public IQBSoftHandIndustry {
+ public:
+  /**
    * @brief Construct a new LLDQBSoftHand object
    * @throws std::runtime_error if the qb SoftHand Industry API fails to
    * initialize or set Ethercat connection mode or hand side.
    * @param device_ip The IPv4 address used for the UDP socket connection. It
    * must be a valid IPv4 address.
    */
-    LLDQBSoftHand(const std::string& device_ip = "192.168.1.110");
+  LLDQBSoftHand(const std::string& device_ip = "192.168.1.110");
 
-    /**
+  /**
    * @brief Destroy the LLDQBSoftHand object
    */
-    ~LLDQBSoftHand() override = default;
+  ~LLDQBSoftHand() override = default;
 
-    /**
+  /**
    * @brief Deleted copy constructor to prevent copying
    */
-    LLDQBSoftHand(const LLDQBSoftHand&) = delete;
+  LLDQBSoftHand(const LLDQBSoftHand&) = delete;
 
-    /**
+  /**
    * @brief Deleted copy assignment operator to prevent copying
    */
-    LLDQBSoftHand& operator=(const LLDQBSoftHand&) = delete;
+  LLDQBSoftHand& operator=(const LLDQBSoftHand&) = delete;
 
-    /**
+  /**
    * @brief Set the closure of the qb SoftHand Industry
    *
    * @param position The percent-position command reference, in range [0, 100]%
@@ -49,75 +49,75 @@ public:
    * @return int8_t Returns 0 on success; -1 if at least one of the percent
    * values is out of range; -3 if communication is lost.
    */
-    int8_t set_closure(double position, double velocity, double current) override;
+  int8_t set_closure(double position, double velocity, double current) override;
 
-    /**
+  /**
    * @brief check if the qb SoftHand Industry API is initialized
    *
    * @return true if initialized, false otherwise
    */
-    bool is_initialized() override;
+  bool is_initialized() override;
 
-    /**
+  /**
    * @brief Set the queueing mode of the qb SoftHand Industry
    *
    * @param queue true to enable queueing, false to disable
    * @return int8_t Returns 0 on success
    */
-    int8_t set_queueing(bool queue) override;
+  int8_t set_queueing(bool queue) override;
 
-    /**
+  /**
    * @brief Get the current of the qb SoftHand Industry
    *
    * @return double The actual qb SoftHand Industry motor torque in percent
    * value w.r.t. the maximum value.
    */
-    bool is_moving() override;
+  bool is_moving() override;
 
-    /**
+  /**
    * @brief Estimate whether the hand is holding an object.
    * @return true if the hand is holding something, false otherwise.
    */
-    bool is_holding_something() override;
+  bool is_holding_something() override;
 
-    /**
+  /**
    * @brief Get the current of the qb SoftHand Industry
    *
    * @return double The actual qb SoftHand Industry motor torque in percent
    * value w.r.t. the maximum value.
    */
-    double get_current() override;
+  double get_current() override;
 
-    /**
+  /**
    * @brief Get the voltage of the qb SoftHand Industry
    *
    * @return double The Elmo input Voltage [V].
    */
-    double get_voltage() override;
+  double get_voltage() override;
 
-    /**
+  /**
    * @brief Get the position of the qb SoftHand Industry
    *
    * @return double The actual qb SoftHand Industry motor position in percent
    * value w.r.t. the maximum value.
    */
-    double get_position() override;
+  double get_position() override;
 
-    /**
+  /**
    * @brief Get the velocity of the qb SoftHand Industry
    *
    * @return double The actual qb SoftHand Industry motor velocity in percent
    * value w.r.t. the maximum value.
    */
-    double get_velocity() override;
+  double get_velocity() override;
 
-    /**
+  /**
    * @brief Stop the qb SoftHand Industry, by moving to the current position
    * with minimum velocity and current.
    */
-    void stop() override;
+  void stop() override;
 
-    /**
+  /**
    * @brief Wait until the qb SoftHand Industry has reached the commanded
    * position.
    *
@@ -126,11 +126,11 @@ public:
    * @param timeout_sec The maximum polling timeout in seconds.
    * @return int8_t Returns 0 on success; non-zero if timeout occurs.
    */
-    int8_t wait_for_target_reached(double threshold = 0.1,
-                                   double timeout_sec = 10.0) override;
+  int8_t wait_for_target_reached(double threshold = 0.1,
+                                 double timeout_sec = 10.0) override;
 
-private:
-    /**
+ private:
+  /**
    * @brief Set the closure of the qb SoftHand Industry
    *
    * @param position The percent-position command reference, in range [0, 100]%
@@ -143,9 +143,9 @@ private:
    * @return int8_t Returns 0 on success; -1 if at least one of the percent
    * values is out of range; -3 if communication is lost.
    */
-    int8_t send_move_command(double position, double velocity, double current);
+  int8_t send_move_command(double position, double velocity, double current);
 
-    std::queue<std::tuple<double, double, double>> command_queue_;
-    std::thread queue_thread_;
-    qbsofthand_industry_api::qbSoftHandIndustryAPI robot_hand_;
+  std::queue<std::tuple<double, double, double>> command_queue_;
+  std::thread queue_thread_;
+  qbsofthand_industry_api::qbSoftHandIndustryAPI robot_hand_;
 };

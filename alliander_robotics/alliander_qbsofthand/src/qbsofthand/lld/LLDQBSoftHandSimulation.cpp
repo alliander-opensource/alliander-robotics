@@ -14,11 +14,11 @@
 
 LLDQBSoftHandSimulation::LLDQBSoftHandSimulation(
     rclcpp::Node::SharedPtr node, std::function<void(HandState)> state_callback)
-  : IQBSoftHandIndustry(),
-    is_queueing_(false),
-    running_(true),
-    node_(std::move(node)),
-    state_callback_(std::move(state_callback)) {
+    : IQBSoftHandIndustry(),
+      is_queueing_(false),
+      running_(true),
+      node_(std::move(node)),
+      state_callback_(std::move(state_callback)) {
   set_closure_client_ =
       node_->create_client<qbhand_interfaces::srv::SetClosure>(
           "qbhand_sim/set_closure");
@@ -34,7 +34,7 @@ LLDQBSoftHandSimulation::LLDQBSoftHandSimulation(
         std::string command = command_queue_.front();
         command_queue_.pop();
         wait_for_target_reached(
-            0.5, 10.0); // Wait for the hand to reach the target position
+            0.5, 10.0);  // Wait for the hand to reach the target position
       } else {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
       }
@@ -54,7 +54,7 @@ int8_t LLDQBSoftHandSimulation::set_closure(const double position,
                                             const double current) {
   if (position < 0.0 || position > 100.0 || velocity < 12.5 ||
       velocity > 100.0 || current < 62.5 || current > 100.0) {
-    return -1; // Out of range
+    return -1;  // Out of range
   }
 
   auto request =
@@ -155,7 +155,7 @@ double LLDQBSoftHandSimulation::get_velocity() {
 int8_t LLDQBSoftHandSimulation::wait_for_target_reached(
     const double threshold, const double timeout_sec) {
   std::this_thread::sleep_for(std::chrono::milliseconds(
-      200)); // Allow some time for the command to be processed
+      200));  // Allow some time for the command to be processed
   const auto start_time = std::chrono::steady_clock::now();
   const std::chrono::duration<double> timeout_duration =
       std::chrono::duration<double>(timeout_sec);
@@ -167,12 +167,12 @@ int8_t LLDQBSoftHandSimulation::wait_for_target_reached(
 
     const double curr_pos = get_position();
     if (std::abs(curr_pos - prev_pos) < threshold) {
-      return 0; // Target reached
+      return 0;  // Target reached
     }
     prev_pos = curr_pos;
 
     if (std::chrono::steady_clock::now() - start_time >= timeout_duration) {
-      return -1; // Timeout
+      return -1;  // Timeout
     }
   }
 }
