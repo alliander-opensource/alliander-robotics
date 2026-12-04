@@ -17,6 +17,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(hld_interfaces REQUIRED)
 find_package(qbhand_interfaces REQUIRED)
+find_package(Boost REQUIRED)
 
 set(LLD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../lld)
 set(HLD_CLIENT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../hld_client)
@@ -68,6 +69,7 @@ add_library(lld_simulation
         ${LLD_DIR}/LLDQBSoftHandSimulation.cpp)
 
 ament_target_dependencies(lld_serial rclcpp)
+target_include_directories(lld_serial SYSTEM PUBLIC ${Boost_INCLUDE_DIRS})
 ament_target_dependencies(lld_ethernet rclcpp)
 ament_target_dependencies(lld_simulation rclcpp qbhand_interfaces)
 
