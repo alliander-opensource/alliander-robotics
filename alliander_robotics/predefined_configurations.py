@@ -23,6 +23,7 @@ from alliander_robotics.alliander_core.src.alliander_utilities.alliander_utiliti
     NtripConfig,
     Platform,
     PlatformList,
+    QBSoftHand,
     SimulatorConfig,
     ThermalCamera,
     Vehicle,
@@ -207,6 +208,12 @@ class PredefinedConfigurations:
     @register_configuration("robotiq")
     def config_robotiq(self) -> None:  # noqa: D102
         self.plat_conf.platforms = [Gripper("robotiq", (0, 0, 0.5))]
+
+    @register_configuration("qbsofthand")
+    def config_qbsofthand(self) -> None:  # noqa: D102
+        self.plat_conf.platforms = [
+            QBSoftHand("qbsofthand", (0, 0, 0.5), simulation=False)
+        ]
 
     # Franka:
     @register_configuration("franka")
