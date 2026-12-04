@@ -9,245 +9,207 @@
 #include <string>
 #include <vector>
 
-enum class HandState
-{
-    NOT_INITIALIZED,
-    INITIALIZING,
-    IDLE,
-    MOVING,
-    EMERGENCY_STOP
+enum class HandState {
+  NOT_INITIALIZED,
+  INITIALIZING,
+  IDLE,
+  MOVING,
+  EMERGENCY_STOP
 };
 
-enum class Event
-{
-    EXIT,
-    INIT_QBSOFTHAND,
-    SET_CLOSURE,
-    SET_QUEUE,
-    IS_INITIALIZED,
-    IS_HOLDING,
-    GET_POSITION,
-    GET_CURRENT,
-    GET_VELOCITY,
-    STOP,
-    UNKNOWN
+enum class Event {
+  EXIT,
+  INIT_QBSOFTHAND,
+  SET_CLOSURE,
+  SET_QUEUE,
+  IS_INITIALIZED,
+  IS_HOLDING,
+  GET_POSITION,
+  GET_CURRENT,
+  GET_VELOCITY,
+  STOP,
+  UNKNOWN
 };
 
-class HandStateMachine
-{
-public:
-    HandState get_state() const { return state; };
+class HandStateMachine {
+ public:
+  HandState get_state() const { return state; };
 
-    void update_state(HandState new_state) { state = new_state; };
+  void update_state(HandState new_state) { state = new_state; };
 
-    bool validate_event(const Event& event) const
-    {
-        switch (state)
-        {
-        case HandState::NOT_INITIALIZED:
-            return event == Event::INIT_QBSOFTHAND ||
-                event == Event::IS_INITIALIZED || event == Event::EXIT;
-        case HandState::INITIALIZING:
-            return event == Event::IS_INITIALIZED || event == Event::EXIT ||
-                event == Event::IS_HOLDING;
-        case HandState::IDLE:
-            return event == Event::SET_CLOSURE || event == Event::SET_QUEUE ||
-                event == Event::GET_POSITION || event == Event::GET_CURRENT ||
-                event == Event::GET_VELOCITY || event == Event::STOP ||
-                event == Event::IS_INITIALIZED || event == Event::EXIT ||
-                event == Event::IS_HOLDING;
-        case HandState::MOVING:
-            return event == Event::SET_CLOSURE || event == Event::SET_QUEUE ||
-                event == Event::GET_POSITION || event == Event::GET_CURRENT ||
-                event == Event::GET_VELOCITY || event == Event::STOP ||
-                event == Event::IS_INITIALIZED || event == Event::EXIT ||
-                event == Event::IS_HOLDING;
-        case HandState::EMERGENCY_STOP:
-            return event == Event::IS_INITIALIZED ||
-                event == Event::INIT_QBSOFTHAND || event == Event::EXIT ||
-                event == Event::IS_HOLDING;
-        default:
-            return false;
-        }
+  bool validate_event(const Event& event) const {
+    switch (state) {
+      case HandState::NOT_INITIALIZED:
+        return event == Event::INIT_QBSOFTHAND ||
+               event == Event::IS_INITIALIZED || event == Event::EXIT;
+      case HandState::INITIALIZING:
+        return event == Event::IS_INITIALIZED || event == Event::EXIT ||
+               event == Event::IS_HOLDING;
+      case HandState::IDLE:
+        return event == Event::SET_CLOSURE || event == Event::SET_QUEUE ||
+               event == Event::GET_POSITION || event == Event::GET_CURRENT ||
+               event == Event::GET_VELOCITY || event == Event::STOP ||
+               event == Event::IS_INITIALIZED || event == Event::EXIT ||
+               event == Event::IS_HOLDING;
+      case HandState::MOVING:
+        return event == Event::SET_CLOSURE || event == Event::SET_QUEUE ||
+               event == Event::GET_POSITION || event == Event::GET_CURRENT ||
+               event == Event::GET_VELOCITY || event == Event::STOP ||
+               event == Event::IS_INITIALIZED || event == Event::EXIT ||
+               event == Event::IS_HOLDING;
+      case HandState::EMERGENCY_STOP:
+        return event == Event::IS_INITIALIZED ||
+               event == Event::INIT_QBSOFTHAND || event == Event::EXIT ||
+               event == Event::IS_HOLDING;
+      default:
+        return false;
     }
+  }
 
-    static std::vector<int8_t> get_expected_parameter_count(const Event& event)
-    {
-        switch (event)
-        {
-        case Event::EXIT:
-            return {0};
-        case Event::INIT_QBSOFTHAND:
-            return {0, 2}; // accepts no parameters or device_name and baud_rate
-        case Event::SET_CLOSURE:
-            return {3}; // expects 3 parameter: closure percentage value, current
-        // value and velocity value
-        case Event::SET_QUEUE:
-            return {1}; // expects 1 parameter: queue value
-        case Event::IS_INITIALIZED:
-            return {0}; // no parameters expected
-        case Event::IS_HOLDING:
-            return {0}; // no parameters expected
-        case Event::GET_POSITION:
-            return {0}; // no parameters expected
-        case Event::GET_CURRENT:
-            return {0}; // no parameters expected
-        case Event::GET_VELOCITY:
-            return {0}; // no parameters expected
-        case Event::STOP:
-            return {0};
-        default:
-            return {-1}; // unknown command
-        }
+  static std::vector<int8_t> get_expected_parameter_count(const Event& event) {
+    switch (event) {
+      case Event::EXIT:
+        return {0};
+      case Event::INIT_QBSOFTHAND:
+        return {0, 2};  // accepts no parameters or device_name and baud_rate
+      case Event::SET_CLOSURE:
+        return {3};  // expects 3 parameter: closure percentage value, current
+                     // value and velocity value
+      case Event::SET_QUEUE:
+        return {1};  // expects 1 parameter: queue value
+      case Event::IS_INITIALIZED:
+        return {0};  // no parameters expected
+      case Event::IS_HOLDING:
+        return {0};  // no parameters expected
+      case Event::GET_POSITION:
+        return {0};  // no parameters expected
+      case Event::GET_CURRENT:
+        return {0};  // no parameters expected
+      case Event::GET_VELOCITY:
+        return {0};  // no parameters expected
+      case Event::STOP:
+        return {0};
+      default:
+        return {-1};  // unknown command
     }
+  }
 
-    static Event parse_command(const std::string& command_string)
-    {
-        if (command_string == "exit")
-        {
-            return Event::EXIT;
-        }
-        else if (command_string == "init")
-        {
-            return Event::INIT_QBSOFTHAND;
-        }
-        else if (command_string == "set")
-        {
-            return Event::SET_CLOSURE;
-        }
-        else if (command_string == "queue")
-        {
-            return Event::SET_QUEUE;
-        }
-        else if (command_string == "state")
-        {
-            return Event::IS_INITIALIZED;
-        }
-        else if (command_string == "holding")
-        {
-            return Event::IS_HOLDING;
-        }
-        else if (command_string == "position")
-        {
-            return Event::GET_POSITION;
-        }
-        else if (command_string == "current")
-        {
-            return Event::GET_CURRENT;
-        }
-        else if (command_string == "velocity")
-        {
-            return Event::GET_VELOCITY;
-        }
-        else if (command_string == "stop")
-        {
-            return Event::STOP;
-        }
-        return Event::UNKNOWN;
-    };
+  static Event parse_command(const std::string& command_string) {
+    if (command_string == "exit") {
+      return Event::EXIT;
+    } else if (command_string == "init") {
+      return Event::INIT_QBSOFTHAND;
+    } else if (command_string == "set") {
+      return Event::SET_CLOSURE;
+    } else if (command_string == "queue") {
+      return Event::SET_QUEUE;
+    } else if (command_string == "state") {
+      return Event::IS_INITIALIZED;
+    } else if (command_string == "holding") {
+      return Event::IS_HOLDING;
+    } else if (command_string == "position") {
+      return Event::GET_POSITION;
+    } else if (command_string == "current") {
+      return Event::GET_CURRENT;
+    } else if (command_string == "velocity") {
+      return Event::GET_VELOCITY;
+    } else if (command_string == "stop") {
+      return Event::STOP;
+    }
+    return Event::UNKNOWN;
+  };
 
-    std::string get_state_string()
-    {
-        switch (state)
-        {
-        case HandState::NOT_INITIALIZED:
-            return "Not Initialized";
-        case HandState::INITIALIZING:
-            return "Initializing";
-        case HandState::IDLE:
-            return "Idle";
-        case HandState::MOVING:
-            return "Moving";
-        case HandState::EMERGENCY_STOP:
-            return "Emergency Stop";
-        default:
-            return "Unknown State";
-        }
-    };
+  std::string get_state_string() {
+    switch (state) {
+      case HandState::NOT_INITIALIZED:
+        return "Not Initialized";
+      case HandState::INITIALIZING:
+        return "Initializing";
+      case HandState::IDLE:
+        return "Idle";
+      case HandState::MOVING:
+        return "Moving";
+      case HandState::EMERGENCY_STOP:
+        return "Emergency Stop";
+      default:
+        return "Unknown State";
+    }
+  };
 
-    static std::string event_to_string(const Event& event)
-    {
-        switch (event)
-        {
-        case Event::EXIT:
-            return "Exit";
-        case Event::INIT_QBSOFTHAND:
-            return "Init";
-        case Event::SET_CLOSURE:
-            return "Set";
-        case Event::SET_QUEUE:
-            return "Queue";
-        case Event::IS_INITIALIZED:
-            return "State";
-        case Event::IS_HOLDING:
-            return "Holding";
-        case Event::GET_POSITION:
-            return "Position";
-        case Event::GET_CURRENT:
-            return "Current";
-        case Event::GET_VELOCITY:
-            return "Velocity";
-        case Event::STOP:
-            return "Stop";
-        default:
-            return "Unknown";
-        }
-    };
+  static std::string event_to_string(const Event& event) {
+    switch (event) {
+      case Event::EXIT:
+        return "Exit";
+      case Event::INIT_QBSOFTHAND:
+        return "Init";
+      case Event::SET_CLOSURE:
+        return "Set";
+      case Event::SET_QUEUE:
+        return "Queue";
+      case Event::IS_INITIALIZED:
+        return "State";
+      case Event::IS_HOLDING:
+        return "Holding";
+      case Event::GET_POSITION:
+        return "Position";
+      case Event::GET_CURRENT:
+        return "Current";
+      case Event::GET_VELOCITY:
+        return "Velocity";
+      case Event::STOP:
+        return "Stop";
+      default:
+        return "Unknown";
+    }
+  };
 
-    static std::string get_event_info(const Event& event)
-    {
-        switch (event)
-        {
-        case Event::EXIT:
-            return "Exiting the client.";
-        case Event::INIT_QBSOFTHAND:
-            return "Initializing the IQBSoftHand.";
-        case Event::SET_CLOSURE:
-            return "Setting the closure of the hand.";
-        case Event::SET_QUEUE:
-            return "Setting the queue for the hand.";
-        case Event::IS_INITIALIZED:
-            return "Checking if the hand is initialized.";
-        case Event::IS_HOLDING:
-            return "Checking if the hand is holding an object";
-        case Event::GET_POSITION:
-            return "Getting the position of the hand.";
-        case Event::GET_CURRENT:
-            return "Getting the current of the hand.";
-        case Event::GET_VELOCITY:
-            return "Getting the velocity of the hand.";
-        case Event::STOP:
-            return "Executing emergency stop on the hand.";
-        default:
-            return "Unknown command.";
-        }
-    };
+  static std::string get_event_info(const Event& event) {
+    switch (event) {
+      case Event::EXIT:
+        return "Exiting the client.";
+      case Event::INIT_QBSOFTHAND:
+        return "Initializing the IQBSoftHand.";
+      case Event::SET_CLOSURE:
+        return "Setting the closure of the hand.";
+      case Event::SET_QUEUE:
+        return "Setting the queue for the hand.";
+      case Event::IS_INITIALIZED:
+        return "Checking if the hand is initialized.";
+      case Event::IS_HOLDING:
+        return "Checking if the hand is holding an object";
+      case Event::GET_POSITION:
+        return "Getting the position of the hand.";
+      case Event::GET_CURRENT:
+        return "Getting the current of the hand.";
+      case Event::GET_VELOCITY:
+        return "Getting the velocity of the hand.";
+      case Event::STOP:
+        return "Executing emergency stop on the hand.";
+      default:
+        return "Unknown command.";
+    }
+  };
 
-    std::string get_all_events_info() const
-    {
-        const Event events[] = {
-            Event::EXIT, Event::INIT_QBSOFTHAND,
-            Event::SET_CLOSURE, Event::SET_QUEUE,
-            Event::IS_INITIALIZED, Event::IS_HOLDING,
-            Event::GET_POSITION, Event::GET_CURRENT,
-            Event::GET_VELOCITY, Event::STOP
-        };
+  std::string get_all_events_info() const {
+    const Event events[] = {Event::EXIT,           Event::INIT_QBSOFTHAND,
+                            Event::SET_CLOSURE,    Event::SET_QUEUE,
+                            Event::IS_INITIALIZED, Event::IS_HOLDING,
+                            Event::GET_POSITION,   Event::GET_CURRENT,
+                            Event::GET_VELOCITY,   Event::STOP};
 
-        std::string result = "\nAvailable commands:";
-        for (const Event event : events)
-        {
-            if (!result.empty())
-            {
-                result += "\n-----\n";
-            }
-            result += "Command: " + event_to_string(event) +
+    std::string result = "\nAvailable commands:";
+    for (const Event event : events) {
+      if (!result.empty()) {
+        result += "\n-----\n";
+      }
+      result += "Command: " + event_to_string(event) +
                 "\n Info: " + get_event_info(event);
-        }
-        return result;
-    };
+    }
+    return result;
+  };
 
-private:
-    HandState state = HandState::NOT_INITIALIZED;
+ private:
+  HandState state = HandState::NOT_INITIALIZED;
 };
 
-#endif // HAND_STATE_MACHINE_HPP
+#endif  // HAND_STATE_MACHINE_HPP
