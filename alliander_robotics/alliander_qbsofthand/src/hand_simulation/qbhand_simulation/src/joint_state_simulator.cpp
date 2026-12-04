@@ -11,28 +11,27 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace qbhand_simulation
-{
-    namespace
-    {
-        constexpr double QBHAND_SYNERGY_JOINT_OFFSET = 0.1236;
-    } // namespace
+namespace qbhand_simulation {
+namespace {
 
-    JointStateSimulator::JointStateSimulator(const rclcpp::NodeOptions& options)
-        : rclcpp::Node("qbhand_joint_state_simulator", options)
-    {
-        const std::string urdf_path = declare_parameter<std::string>("urdf_path", "");
-        const std::string service_name = declare_parameter<std::string>(
-            "set_closure_service", "/qbhand_sim/set_closure");
-        const std::string statistics_service_name = declare_parameter<std::string>(
-            "get_statistics_service", "/qbhand_sim/get_statistics");
-        const std::string stop_service_name =
-            declare_parameter<std::string>("stop_service", "/qbhand_sim/stop");
-        const std::string states_topic =
-            declare_parameter<std::string>("joint_states_topic", "/joint_states");
-        const std::string command_topic =
-            declare_parameter<std::string>("command_topic", "");
-        const double publish_rate = declare_parameter<double>("publish_rate", 50.0);
+constexpr double QBHAND_SYNERGY_JOINT_OFFSET = 0.1236;
+
+}  // namespace
+
+JointStateSimulator::JointStateSimulator(const rclcpp::NodeOptions& options)
+    : rclcpp::Node("qbhand_joint_state_simulator", options) {
+  const std::string urdf_path = declare_parameter<std::string>("urdf_path", "");
+  const std::string service_name = declare_parameter<std::string>(
+      "set_closure_service", "/qbhand_sim/set_closure");
+  const std::string statistics_service_name = declare_parameter<std::string>(
+      "get_statistics_service", "/qbhand_sim/get_statistics");
+  const std::string stop_service_name =
+      declare_parameter<std::string>("stop_service", "/qbhand_sim/stop");
+  const std::string states_topic =
+      declare_parameter<std::string>("joint_states_topic", "/joint_states");
+  const std::string command_topic =
+      declare_parameter<std::string>("command_topic", "");
+  const double publish_rate = declare_parameter<double>("publish_rate", 50.0);
 
   command_joint_ =
       declare_parameter<std::string>("command_joint", "qbhand_synergy_joint");
@@ -74,23 +73,21 @@ namespace qbhand_simulation
       {roots_.at(command_joint_).first, roots_.at(command_joint_).second});
   validate_position_calibration();
 
-        const double initial_position = declare_parameter<double>(
-            "initial_position_radians", roots_.at(command_joint_).first);
-        const auto command_limits = roots_.at(command_joint_);
-        if (!std::isfinite(initial_position) ||
-            initial_position < command_limits.first ||
-            initial_position > command_limits.second)
-        {
-            throw std::runtime_error(
-                "initial_position_radians must be within the command joint's "
-                "feasible URDF limits.");
-        }
+  const double initial_position = declare_parameter<double>(
+      "initial_position_radians", roots_.at(command_joint_).first);
+  const auto command_limits = roots_.at(command_joint_);
+  if (!std::isfinite(initial_position) ||
+      initial_position < command_limits.first ||
+      initial_position > command_limits.second) {
+    throw std::runtime_error(
+        "initial_position_radians must be within the command joint's "
+        "feasible URDF limits.");
+  }
 
-  for (const auto& item : roots_)
-        {
-            positions_[item.first] = item.second.first;
-        }
-        positions_[command_joint_] = initial_position;
+  for (const auto& item : roots_) {
+    positions_[item.first] = item.second.first;
+  }
+  positions_[command_joint_] = initial_position;
 
   if (!states_topic.empty()) {
     publisher_ =
@@ -138,45 +135,38 @@ namespace qbhand_simulation
               roots_.at(command_joint_).second);
 }
 
-    void JointStateSimulator::on_stop(
-        const std::shared_ptr<std_srvs::srv::Empty::Request> request,
-        std::shared_ptr<std_srvs::srv::Empty::Response> response)
-    {
-        (void)request;
-        (void)response;
+void JointStateSimulator::on_stop(
+    const std::shared_ptr<std_srvs::srv::Empty::Request> request,
+    std::shared_ptr<std_srvs::srv::Empty::Response> response) {
+  (void)request;
+  (void)response;
 
   motions_.clear();
   RCLCPP_INFO(get_logger(), "Stopped all joint motions.");
 }
 
-    bool JointStateSimulator::is_movable(const urdf::Joint& joint)
-    {
-        return joint.type == urdf::Joint::REVOLUTE ||
-            joint.type == urdf::Joint::CONTINUOUS ||
-            joint.type == urdf::Joint::PRISMATIC;
-    }
+bool JointStateSimulator::is_movable(const urdf::Joint& joint) {
+  return joint.type == urdf::Joint::REVOLUTE ||
+         joint.type == urdf::Joint::CONTINUOUS ||
+         joint.type == urdf::Joint::PRISMATIC;
+}
 
-    void JointStateSimulator::load_urdf(const std::string& path)
-    {
-        std::ifstream input(path);
-        if (!input)
-        {
+void JointStateSimulator::load_urdf(const std::string& path) {
+  std::ifstream input(path);
+  if (!input) {
     throw std::runtime_error("Could not open expanded URDF: " + path);
   }
   std::stringstream buffer;
   buffer << input.rdbuf();
 
   urdf::Model model;
-  if (!model.initString(buffer.str()))
-        {
-            throw std::runtime_error("URDF parser rejected: " + path);
-        }
+  if (!model.initString(buffer.str())) {
+    throw std::runtime_error("URDF parser rejected: " + path);
+  }
 
-  for (const auto& entry : model.joints_)
-        {
-            const urdf::Joint& joint = *entry.second;
-            if (!is_movable(joint))
-            {
+  for (const auto& entry : model.joints_) {
+    const urdf::Joint& joint = *entry.second;
+    if (!is_movable(joint)) {
       continue;
     }
 
@@ -213,10 +203,9 @@ namespace qbhand_simulation
   // stable and share that order with the controller configuration.
   std::sort(joint_order_.begin(), joint_order_.end());
 
-  for (const auto& item : joints_)
-        {
-            (void)affine_for(item.first);
-        }
+  for (const auto& item : joints_) {
+    (void)affine_for(item.first);
+  }
 
   feasible_roots_ = roots_;
   for (const auto& item : joints_) {
@@ -264,38 +253,29 @@ JointStateSimulator::Affine JointStateSimulator::affine_for(
 
   const JointInfo& joint = joints_.at(name);
   Affine affine;
-  if (!joint.has_mimic)
-        {
-            affine = Affine{name, 1.0, 0.0};} else {
+  if (!joint.has_mimic) {
+    affine = Affine{name, 1.0, 0.0};
+  } else {
     if (joints_.find(joint.mimic_parent) == joints_.end()) {
-        }
-        else
-        {
-            if (joints_.find(joint.mimic_parent) == joints_.end())
-            {
-                throw std::runtime_error("Joint '" + name +
-                    "' mimics missing movable joint '" +
-                    joint.mimic_parent + "'.");
-            }
-            const Affine parent = affine_for(joint.mimic_parent);
-            affine = Affine{
-                parent.root, joint.multiplier * parent.multiplier,
-                joint.multiplier * parent.offset + joint.offset
-            };
-        }
+      throw std::runtime_error("Joint '" + name +
+                               "' mimics missing movable joint '" +
+                               joint.mimic_parent + "'.");
+    }
+    const Affine parent = affine_for(joint.mimic_parent);
+    affine = Affine{parent.root, joint.multiplier * parent.multiplier,
+                    joint.multiplier * parent.offset + joint.offset};
+  }
 
   visiting_.erase(name);
   affine_cache_[name] = affine;
   return affine;
 }
 
-    double JointStateSimulator::estimate_duration(double target,
-                                                  double speed_percent) const
-    {
-        const double current = positions_.at(command_joint_);
-        const double delta = std::abs(target - current);
-        if (delta < 1e-9)
-        {
+double JointStateSimulator::estimate_duration(double target,
+                                              double speed_percent) const {
+  const double current = positions_.at(command_joint_);
+  const double delta = std::abs(target - current);
+  if (delta < 1e-9) {
     return 0.0;
   }
   const std::pair<double, double> bounds = roots_.at(command_joint_);
@@ -307,12 +287,10 @@ JointStateSimulator::Affine JointStateSimulator::affine_for(
              : full_stroke_at_speed;
 }
 
-    double JointStateSimulator::closure_percent() const
-    {
-        const std::pair<double, double> limits = roots_.at(command_joint_);
-        const double span = limits.second - limits.first;
-        if (!std::isfinite(span) || span <= 0.0)
-        {
+double JointStateSimulator::closure_percent() const {
+  const std::pair<double, double> limits = roots_.at(command_joint_);
+  const double span = limits.second - limits.first;
+  if (!std::isfinite(span) || span <= 0.0) {
     throw std::runtime_error("Command joint has no finite closure range.");
   }
   const double position = positions_.at(command_joint_);
@@ -323,11 +301,9 @@ JointStateSimulator::Affine JointStateSimulator::affine_for(
   return 100.0 * std::clamp(fraction, 0.0, 1.0);
 }
 
-    double JointStateSimulator::get_velocity_percent() const
-    {
-        const auto motion_iter = motions_.find(command_joint_);
-        if (motion_iter == motions_.end() || motion_iter->second.duration <= 0.0)
-        {
+double JointStateSimulator::get_velocity_percent() const {
+  const auto motion_iter = motions_.find(command_joint_);
+  if (motion_iter == motions_.end() || motion_iter->second.duration <= 0.0) {
     return 0.0;
   }
 
@@ -341,54 +317,44 @@ JointStateSimulator::Affine JointStateSimulator::affine_for(
       (motion.target - motion.start) * (6.0 * t * (1.0 - t)) / motion.duration;
   const std::pair<double, double> limits = roots_.at(command_joint_);
   const double span = limits.second - limits.first;
-  if (!std::isfinite(span) || span <= 0.0)
-        {
-            throw std::runtime_error("Command joint has no finite closure range.");
-        }
-        return 100.0 * std::abs(joint_velocity) / span;
-    }
+  if (!std::isfinite(span) || span <= 0.0) {
+    throw std::runtime_error("Command joint has no finite closure range.");
+  }
+  return 100.0 * std::abs(joint_velocity) / span;
+}
 
-    void JointStateSimulator::validate_position_calibration() const
-    {
-        if (hardware_position_percent_points_.size() < 2 ||
-            hardware_position_percent_points_.size() !=synergy_position_radians_points_.size()) {
-    synergy_position_radians_points_.size())
-        {
-            throw std::runtime_error(
-                "Position calibration arrays must have equal lengths of at least two "
-                "points.");
-        }
-        if (hardware_position_percent_points_.front() != 0.0 ||
-            hardware_position_percent_points_.back() != 100.0)
-        {
-            throw std::runtime_error(
-                "Hardware position calibration must cover exactly [0, 100] percent.");
-        }
-        const std::pair<double, double> limits = roots_.at(command_joint_);
-        constexpr double LIMIT_TOLERANCE = 1e-6;
-        if (std::abs(synergy_position_radians_points_.front() - limits.first) >
-            LIMIT_TOLERANCE ||
-            std::abs(synergy_position_radians_points_.back() - limits.second) >LIMIT_TOLERANCE) {
-    LIMIT_TOLERANCE)
-        {
-            throw std::runtime_error(
-                "Calibration endpoints must equal the effective URDF limits for "
-                "command_joint.");
-        }
-        for (size_t i = 0; i < hardware_position_percent_points_.size(); ++i)
-  {
+void JointStateSimulator::validate_position_calibration() const {
+  if (hardware_position_percent_points_.size() < 2 ||
+      hardware_position_percent_points_.size() !=
+          synergy_position_radians_points_.size()) {
+    throw std::runtime_error(
+        "Position calibration arrays must have equal lengths of at least two "
+        "points.");
+  }
+  if (hardware_position_percent_points_.front() != 0.0 ||
+      hardware_position_percent_points_.back() != 100.0) {
+    throw std::runtime_error(
+        "Hardware position calibration must cover exactly [0, 100] percent.");
+  }
+  const std::pair<double, double> limits = roots_.at(command_joint_);
+  constexpr double LIMIT_TOLERANCE = 1e-6;
+  if (std::abs(synergy_position_radians_points_.front() - limits.first) >
+          LIMIT_TOLERANCE ||
+      std::abs(synergy_position_radians_points_.back() - limits.second) >
+          LIMIT_TOLERANCE) {
+    throw std::runtime_error(
+        "Calibration endpoints must equal the effective URDF limits for "
+        "command_joint.");
+  }
   for (size_t i = 0; i < hardware_position_percent_points_.size(); ++i) {
     if (!std::isfinite(hardware_position_percent_points_[i]) ||
         !std::isfinite(synergy_position_radians_points_[i])) {
-      !std::isfinite(synergy_position_radians_points_[i]))
-            {
-                throw std::runtime_error("Position calibration values must be finite.");
-            }
-            if (i > 0 && (hardware_position_percent_points_[i] <=
-                hardware_position_percent_points_[i - 1] ||
-                synergy_position_radians_points_[i] <=
-                synergy_position_radians_points_[i - 1]))
-            {
+      throw std::runtime_error("Position calibration values must be finite.");
+    }
+    if (i > 0 && (hardware_position_percent_points_[i] <=
+                      hardware_position_percent_points_[i - 1] ||
+                  synergy_position_radians_points_[i] <=
+                      synergy_position_radians_points_[i - 1])) {
       throw std::runtime_error(
           "Position calibration points must be strictly increasing.");
     }
@@ -418,13 +384,12 @@ double JointStateSimulator::map_to_joint_position(
                   synergy_position_radians_points_[left]);
 }
 
-    void JointStateSimulator::on_set_closure(
-        const std::shared_ptr<qbhand_interfaces::srv::SetClosure::Request> request,
-        std::shared_ptr<qbhand_interfaces::srv::SetClosure::Response> response)
-    {
-        response->accepted = false;
-        response->accepted_position = 0.0;
-        response->estimated_duration_sec = 0.0;
+void JointStateSimulator::on_set_closure(
+    const std::shared_ptr<qbhand_interfaces::srv::SetClosure::Request> request,
+    std::shared_ptr<qbhand_interfaces::srv::SetClosure::Response> response) {
+  response->accepted = false;
+  response->accepted_position = 0.0;
+  response->estimated_duration_sec = 0.0;
 
   if (!std::isfinite(request->position) || request->position < 0.0 ||
       request->position > 100.0) {
@@ -456,16 +421,12 @@ double JointStateSimulator::map_to_joint_position(
   commanded_position_percent_ = request->position;
   commanded_speed_percent_ = request->speed;
   commanded_current_limit_ma_ = request->max_current_ma;
-  if (duration <= 0.0)
-        {
-            motions_.erase(command_joint_);
-        }
-        else
-        {
-            motions_[command_joint_] = Motion{
-                current, target_position, std::chrono::steady_clock::now(), duration
-            };
-        }
+  if (duration <= 0.0) {
+    motions_.erase(command_joint_);
+  } else {
+    motions_[command_joint_] = Motion{
+        current, target_position, std::chrono::steady_clock::now(), duration};
+  }
 
   response->accepted = true;
   response->accepted_position = request->position;
@@ -485,101 +446,84 @@ double JointStateSimulator::map_to_joint_position(
       request->speed, request->max_current_ma, duration);
 }
 
-    void JointStateSimulator::on_get_statistics(
-        const std::shared_ptr<qbhand_interfaces::srv::GetStatistics::Request>,
-        std::shared_ptr<qbhand_interfaces::srv::GetStatistics::Response> response)
-    {
-        response->position = closure_percent();
-        response->voltage = static_cast<double>(24.0);
-        response->current =
-            commanded_current_limit_ma_ < 250 ? 250 : commanded_current_limit_ma_;
-        response->velocity = get_velocity_percent();
-    }
+void JointStateSimulator::on_get_statistics(
+    const std::shared_ptr<qbhand_interfaces::srv::GetStatistics::Request>,
+    std::shared_ptr<qbhand_interfaces::srv::GetStatistics::Response> response) {
+  response->position = closure_percent();
+  response->voltage = static_cast<double>(24.0);
+  response->current =
+      commanded_current_limit_ma_ < 250 ? 250 : commanded_current_limit_ma_;
+  response->velocity = get_velocity_percent();
+}
 
-    std::pair<double, double> JointStateSimulator::evaluate_joint(
-        const std::string& name,
-        const std::map<std::string, double>& root_positions,
-        const std::map<std::string, double>& root_velocities,
-        std::map<std::string, std::pair<double, double>>& cache) const
-    {
-        const auto cached = cache.find(name);
-        if (cached != cache.end())
-        {
+std::pair<double, double> JointStateSimulator::evaluate_joint(
+    const std::string& name,
+    const std::map<std::string, double>& root_positions,
+    const std::map<std::string, double>& root_velocities,
+    std::map<std::string, std::pair<double, double>>& cache) const {
+  const auto cached = cache.find(name);
+  if (cached != cache.end()) {
     return cached->second;
   }
 
   const JointInfo& joint = joints_.at(name);
   std::pair<double, double> state;
-  if (!joint.has_mimic)
-        {
-            state = {root_positions.at(name), root_velocities.at(name)};
-        }
-        else
-        {
-            const std::pair<double, double> parent = evaluate_joint(
-                joint.mimic_parent, root_positions, root_velocities, cache);
-            state = {
-                joint.multiplier * parent.first + joint.offset,
-                joint.multiplier * parent.second
-            };
+  if (!joint.has_mimic) {
+    state = {root_positions.at(name), root_velocities.at(name)};
+  } else {
+    const std::pair<double, double> parent = evaluate_joint(
+        joint.mimic_parent, root_positions, root_velocities, cache);
+    state = {joint.multiplier * parent.first + joint.offset,
+             joint.multiplier * parent.second};
   }
   cache[name] = state;
   return state;
 }
 
-    void JointStateSimulator::publish_state()
-    {
-        const std::chrono::steady_clock::time_point now_steady =
-            std::chrono::steady_clock::now();
-        std::map<std::string, double> root_positions = positions_;
-        std::map<std::string, double> root_velocities;
-        for (const auto& item : roots_)
-        {
+void JointStateSimulator::publish_state() {
+  const std::chrono::steady_clock::time_point now_steady =
+      std::chrono::steady_clock::now();
+  std::map<std::string, double> root_positions = positions_;
+  std::map<std::string, double> root_velocities;
+  for (const auto& item : roots_) {
     root_velocities[item.first] = 0.0;
   }
 
-  for (auto iter = motions_.begin(); iter != motions_.end();)
-        {
-            const std::string& name = iter->first;
-            const Motion& motion = iter->second;
-            const double delta = motion.target - motion.start;
-            const double duration = motion.duration;
+  for (auto iter = motions_.begin(); iter != motions_.end();) {
+    const std::string& name = iter->first;
+    const Motion& motion = iter->second;
+    const double delta = motion.target - motion.start;
+    const double duration = motion.duration;
 
-            if (duration <= 0.0)
-            {
-                root_positions[name] = motion.target;
-                iter = motions_.erase(iter);
-                continue;
-            }
+    if (duration <= 0.0) {
+      root_positions[name] = motion.target;
+      iter = motions_.erase(iter);
+      continue;
+    }
 
-            const double elapsed =
-                std::chrono::duration<double>(now_steady - motion.start_time).count();
-            const double t = std::clamp(elapsed / duration, 0.0, 1.0);
-            const double smooth = t * t * (3.0 - 2.0 * t);
-            root_positions[name] = motion.start + delta * smooth;
-            root_velocities[name] = delta * (6.0 * t * (1.0 - t)) / duration;
-            if (t >= 1.0)
-            {
-                root_positions[name] = motion.target;
-                root_velocities[name] = 0.0;
-                iter = motions_.erase(iter);
-            }
-            else
-            {
+    const double elapsed =
+        std::chrono::duration<double>(now_steady - motion.start_time).count();
+    const double t = std::clamp(elapsed / duration, 0.0, 1.0);
+    const double smooth = t * t * (3.0 - 2.0 * t);
+    root_positions[name] = motion.start + delta * smooth;
+    root_velocities[name] = delta * (6.0 * t * (1.0 - t)) / duration;
+    if (t >= 1.0) {
+      root_positions[name] = motion.target;
+      root_velocities[name] = 0.0;
+      iter = motions_.erase(iter);
+    } else {
       ++iter;
     }
   }
 
-  for (const auto& item : root_positions)
-        {
-            positions_[item.first] = item.second;
-        }
+  for (const auto& item : root_positions) {
+    positions_[item.first] = item.second;
+  }
 
   std::map<std::string, std::pair<double, double>> joint_states;
-  for (const auto& name : joint_order_)
-        {
-            (void)evaluate_joint(name, root_positions, root_velocities, joint_states);
-        }
+  for (const auto& name : joint_order_) {
+    (void)evaluate_joint(name, root_positions, root_velocities, joint_states);
+  }
 
   sensor_msgs::msg::JointState message;
   message.header.stamp = now();
@@ -594,12 +538,10 @@ double JointStateSimulator::map_to_joint_position(
     publisher_->publish(message);
   }
 
-  if (command_publisher_)
-        {
-            std_msgs::msg::Float64MultiArray command;
-            command.data.reserve(joint_order_.size());
-            for (const auto& name : joint_order_)
-            {
+  if (command_publisher_) {
+    std_msgs::msg::Float64MultiArray command;
+    command.data.reserve(joint_order_.size());
+    for (const auto& name : joint_order_) {
       command.data.push_back(joint_states.at(name).first);
     }
     command_publisher_->publish(command);

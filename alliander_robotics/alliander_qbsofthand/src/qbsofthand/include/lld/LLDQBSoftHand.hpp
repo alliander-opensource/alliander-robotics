@@ -9,12 +9,10 @@
 #include <thread>
 
 #include "../interfaces/IQBSoftHandIndustry.hpp"
-#include "../interfaces/qbsofthand_industry_api.h"
 
-class LLDQBSoftHand : public IQBSoftHandIndustry
-{
-public:
-    /**
+class LLDQBSoftHand : public IQBSoftHandIndustry {
+ public:
+  /**
    * @brief Construct a new LLDQBSoftHand object
    * @throws std::runtime_error if the qb SoftHand Industry API fails to
    * initialize or set Ethercat connection mode or hand side.
@@ -147,12 +145,7 @@ public:
    */
   int8_t send_move_command(double position, double velocity, double current);
 
-  /** @brief Queued closure commands containing position, velocity, and
-   * current.*/
   std::queue<std::tuple<double, double, double>> command_queue_;
-  /** @brief Worker thread that sends queued commands while stable-grasp waiting
-   * is enabled. */
   std::thread queue_thread_;
-  /** @brief Underlying UDP or serial qb SoftHand Industry API instance. */
   qbsofthand_industry_api::qbSoftHandIndustryAPI robot_hand_;
 };

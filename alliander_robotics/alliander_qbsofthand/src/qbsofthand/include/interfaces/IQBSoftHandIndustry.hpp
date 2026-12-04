@@ -4,10 +4,9 @@
 
 #pragma once
 
-class IQBSoftHandIndustry
-{
-public:
-    /**
+class IQBSoftHandIndustry {
+ public:
+  /**
    * @brief Construct a new IQBSoftHandIndustry object
    */
   IQBSoftHandIndustry() = default;

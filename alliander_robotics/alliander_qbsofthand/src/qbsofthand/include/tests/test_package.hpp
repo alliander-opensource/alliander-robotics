@@ -60,10 +60,8 @@ class PackageTester : public rclcpp::Node {
   rclcpp::Client<hld_interfaces::srv::InitQBSoftHand>::FutureAndRequestId
   send_init_request(
       std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Request> request) {
-    std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Request> request)
-    {
-        return init_qbsofthand_client_->async_send_request(request);
-    }
+    return init_qbsofthand_client_->async_send_request(request);
+  }
 
   /**
    * @brief Send a closure-command request.
@@ -73,10 +71,8 @@ class PackageTester : public rclcpp::Node {
   rclcpp::Client<hld_interfaces::srv::SetClosure>::FutureAndRequestId
   send_set_closure_request(
       std::shared_ptr<hld_interfaces::srv::SetClosure::Request> request) {
-    std::shared_ptr<hld_interfaces::srv::SetClosure::Request> request)
-    {
-        return set_closure_client_->async_send_request(request);
-    }
+    return set_closure_client_->async_send_request(request);
+  }
 
   /**
    * @brief Send a queue-mode request.
@@ -86,10 +82,8 @@ class PackageTester : public rclcpp::Node {
   rclcpp::Client<hld_interfaces::srv::SetQueue>::FutureAndRequestId
   send_set_queue_request(
       std::shared_ptr<hld_interfaces::srv::SetQueue::Request> request) {
-    std::shared_ptr<hld_interfaces::srv::SetQueue::Request> request)
-    {
-        return set_queue_client_->async_send_request(request);
-    }
+    return set_queue_client_->async_send_request(request);
+  }
 
   /**
    * @brief Query whether the qb SoftHand is initialized.
@@ -99,10 +93,8 @@ class PackageTester : public rclcpp::Node {
   rclcpp::Client<hld_interfaces::srv::IsInitialized>::FutureAndRequestId
   send_is_initialized_request(
       std::shared_ptr<hld_interfaces::srv::IsInitialized::Request> request) {
-    std::shared_ptr<hld_interfaces::srv::IsInitialized::Request> request)
-    {
-        return is_initialized_client_->async_send_request(request);
-    }
+    return is_initialized_client_->async_send_request(request);
+  }
 
   /**
    * @brief Query the current hand position.
@@ -112,10 +104,8 @@ class PackageTester : public rclcpp::Node {
   rclcpp::Client<hld_interfaces::srv::GetPosition>::FutureAndRequestId
   send_get_position_request(
       std::shared_ptr<hld_interfaces::srv::GetPosition::Request> request) {
-    std::shared_ptr<hld_interfaces::srv::GetPosition::Request> request)
-    {
-        return get_position_client_->async_send_request(request);
-    }
+    return get_position_client_->async_send_request(request);
+  }
 
   /**
    * @brief Query the current motor current.
@@ -125,10 +115,8 @@ class PackageTester : public rclcpp::Node {
   rclcpp::Client<hld_interfaces::srv::GetCurrent>::FutureAndRequestId
   send_get_current_request(
       std::shared_ptr<hld_interfaces::srv::GetCurrent::Request> request) {
-    std::shared_ptr<hld_interfaces::srv::GetCurrent::Request> request)
-    {
-        return get_current_client_->async_send_request(request);
-    }
+    return get_current_client_->async_send_request(request);
+  }
 
   /**
    * @brief Query the current hand velocity.
@@ -138,10 +126,8 @@ class PackageTester : public rclcpp::Node {
   rclcpp::Client<hld_interfaces::srv::GetVelocity>::FutureAndRequestId
   send_get_velocity_request(
       std::shared_ptr<hld_interfaces::srv::GetVelocity::Request> request) {
-    std::shared_ptr<hld_interfaces::srv::GetVelocity::Request> request)
-    {
-        return get_velocity_client_->async_send_request(request);
-    }
+    return get_velocity_client_->async_send_request(request);
+  }
 
   /**
    * @brief Send an emergency-stop request.
@@ -151,10 +137,8 @@ class PackageTester : public rclcpp::Node {
   rclcpp::Client<hld_interfaces::srv::EmergencyStop>::FutureAndRequestId
   send_emergency_stop_request(
       std::shared_ptr<hld_interfaces::srv::EmergencyStop::Request> request) {
-    std::shared_ptr<hld_interfaces::srv::EmergencyStop::Request> request)
-    {
-        return emergency_stop_client_->async_send_request(request);
-    }
+    return emergency_stop_client_->async_send_request(request);
+  }
 
  private:
   /** @brief Client for initializing the qb SoftHand. */

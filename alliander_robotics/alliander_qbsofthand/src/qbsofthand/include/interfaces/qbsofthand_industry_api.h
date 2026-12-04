@@ -44,7 +44,7 @@
 
 namespace qbsofthand_industry_api {
 class qbSoftHandIndustryAPI {
-public:
+ public:
   /**
    * @brief Construct an API handler with the default connection settings.
    *
@@ -67,7 +67,7 @@ public:
    * connection.
    * @param debug_serial True to print serial debug messages, false otherwise.
    */
-  explicit qbSoftHandIndustryAPI(const bool& debug_serial);
+  explicit qbSoftHandIndustryAPI(const bool &debug_serial);
 
   /**
    * @brief Construct an API handler using a specific serial port.
@@ -77,7 +77,7 @@ public:
    * constructor tries default UDP connection.
    * @param serial_port_name Name or path of the serial port to use.
    */
-  explicit qbSoftHandIndustryAPI(const std::string& serial_port_name);
+  explicit qbSoftHandIndustryAPI(const std::string &serial_port_name);
 
   /**
    * @brief Construct an API handler using an explicit IP address and timeout.
@@ -92,8 +92,8 @@ public:
    * must be a valid IPv4 address.
    * @param max_timeout Time interval for connection in seconds.
    */
-  explicit qbSoftHandIndustryAPI(const std::string& device_ip,
-                                 const int& max_timeout);
+  explicit qbSoftHandIndustryAPI(const std::string &device_ip,
+                                 const int &max_timeout);
 
   /**
    * @brief Destroy the API handler and close its connection.
@@ -127,7 +127,7 @@ public:
    * @param index The index of the digital input (3, 4 or 5).
    * @return int Position reference associated with the selected digital input.
    */
-  int getDigitalInputPosition(const int& index);
+  int getDigitalInputPosition(const int &index);
 
   /**
    * @brief Get a digital-input velocity reference.
@@ -137,7 +137,7 @@ public:
    * @param index The index of the digital input (3, 4 or 5).
    * @return int Velocity reference associated with the selected digital input.
    */
-  int getDigitalInputVelocity(const int& index);
+  int getDigitalInputVelocity(const int &index);
 
   /**
    * @brief Get a digital-input current reference.
@@ -147,7 +147,7 @@ public:
    * @param index The index of the digital input (3, 4 or 5).
    * @return int Current reference associated with the selected digital input.
    */
-  int getDigitalInputCurrent(const int& index);
+  int getDigitalInputCurrent(const int &index);
 
   /**
    * @brief Get the actual motor position.
@@ -273,7 +273,7 @@ public:
    * @return int 0 on success; -1 if the position is out of range; -3 if
    * communication is lost.
    */
-  int setHandSide(const bool& is_right);
+  int setHandSide(const bool &is_right);
 
   /**
    * @brief Set the device connection mode.
@@ -283,7 +283,7 @@ public:
    * @return int 0 on success; -1 if the position is out of range; -3 if
    * communication is lost.
    */
-  int setEthercatConnection(const bool& mode);
+  int setEthercatConnection(const bool &mode);
 
   /**
    * @brief Check whether initialization succeeded.
@@ -310,7 +310,7 @@ public:
    * @return int 0 on success; -1 if the position is out of range; -3 if
    * communication is lost.
    */
-  int setClosure(const float& position);
+  int setClosure(const float &position);
 
   /**
    * @brief Set closure position, velocity, and current threshold.
@@ -328,8 +328,8 @@ public:
    * @return int 0 on success; -1 if at least one of the percent values is out
    * of range; \p -3 if communication is lost.
    */
-  int setClosure(const float& position, const float& velocity,
-                 const float& current);
+  int setClosure(const float &position, const float &velocity,
+                 const float &current);
 
   /**
    * @brief Configure the device network addresses.
@@ -343,8 +343,8 @@ public:
    * @return int 0 on success; -1 if at least one of the given IPv4-format
    * addresses is wrong.
    */
-  int setIP(const std::string& net_ip, const std::string& net_mask,
-            const std::string& net_gateway);
+  int setIP(const std::string &net_ip, const std::string &net_mask,
+            const std::string &net_gateway);
 
   /**
    * @brief Configure references for a digital input.
@@ -358,8 +358,8 @@ public:
    * @return int 0 on success; -1 if a parameter is out of range; -3 if
    * communication is lost.
    */
-  int setDigitalInputParams(const int& index, const int& position,
-                            const int& velocity, const int& current);
+  int setDigitalInputParams(const int &index, const int &position,
+                            const int &velocity, const int &current);
 
   /**
    * @brief Configure whether the device waits for stable grasps.
@@ -369,7 +369,7 @@ public:
    * @param wait True to wait until the motor is stationary, false otherwise.
    * @return int 0 on success.
    */
-  int setWaitForStableGrasp(const bool& wait);
+  int setWaitForStableGrasp(const bool &wait);
 
   /**
    * @brief Wait until the commanded target position is reached.
@@ -389,9 +389,9 @@ public:
    * @param max_repeats Maximum number of attempts to perform.
    * @return int Response status: 0 on success, or a negative value on failure.
    */
-  int sendRawCommand(const std::string& command, const int& max_repeats);
+  int sendRawCommand(const std::string &command, const int &max_repeats);
 
-private:
+ private:
   class Implementation;
   /**
    * @brief Pointer to the private implementation used by this class.
@@ -401,6 +401,6 @@ private:
    */
   std::unique_ptr<Implementation> pimpl_;
 };
-} // namespace qbsofthand_industry_api
+}  // namespace qbsofthand_industry_api
 
-#endif // QBSOFTHAND_INDUSTRY_API_H
+#endif  // QBSOFTHAND_INDUSTRY_API_H

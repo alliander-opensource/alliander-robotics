@@ -12,30 +12,20 @@
 #include "qbhand_interfaces/srv/set_closure.hpp"
 #include "rclcpp/rclcpp.hpp"
 
-/** @brief Default timeout used for get-statistics service calls. */
 static constexpr std::chrono::seconds timeout{2};
 
-/**
- * @brief Low-level qb SoftHand implementation backed by a ROS 2 simulator.
- *
- * This class sends closure commands to the qbhand simulation services and
- * retrieves reported position, velocity, voltage, and current values. It also
- * supports optional command queueing and hand-state callbacks.
- */
 class LLDQBSoftHandSimulation : public IQBSoftHandIndustry {
  public:
   /**
    * @brief Construct a new LLDQBSoftHandSimulation object.
    *
-   * @throws std::runtime_error If the simulation set-closure service is not
-   * available.
-   * @param node ROS 2 node used to create simulator service clients.
-   * @param state_callback Function called whenever the hand state changes.
+   * @throws std::runtime_error if the serial port fails to open.
+   * @param state_callback a callback function that will be called whenever the
+   * hand state changes
    */
-    LLDQBSoftHandSimulation(rclcpp::Node::SharedPtr node,
-                            std::function<void(HandState)> state_callback);
-
-    /**
+  LLDQBSoftHandSimulation(rclcpp::Node::SharedPtr node,
+                          std::function<void(HandState)> state_callback);
+  /**
    * @brief Destroy the LLDQBSoftHandSimulation object
    */
   ~LLDQBSoftHandSimulation() override;
@@ -137,14 +127,7 @@ class LLDQBSoftHandSimulation : public IQBSoftHandIndustry {
   bool is_moving() override;
 
   /**
-   * @brief Map an integer linearly between two ranges.
-   *
-   * @param value Value to map.
-   * @param fromLow Inclusive lower bound of the source range.
-   * @param fromHigh Inclusive upper bound of the source range.
-   * @param toLow Inclusive lower bound of the destination range.
-   * @param toHigh Inclusive upper bound of the destination range.
-   * @return int32_t Value transformed to the destination range.
+   * @brief Map a value linearly between two ranges.
    */
   static int32_t map(int32_t value, int32_t fromLow, int32_t fromHigh,
                      int32_t toLow, int32_t toHigh);
@@ -159,24 +142,16 @@ class LLDQBSoftHandSimulation : public IQBSoftHandIndustry {
    */
   double query_double(const std::string& command);
 
-  /** @brief Pending serialized commands when queueing is enabled. */
   std::queue<std::string> command_queue_;
-  /** @brief Worker thread that processes queued commands. */
   std::thread queue_thread_;
-  /** @brief Whether closure commands are queued instead of sent immediately. */
   bool is_queueing_;
-  /** @brief Whether the queue worker should continue running. */
   bool running_;
 
-  /** @brief ROS 2 node used to create and call simulator service clients. */
   rclcpp::Node::SharedPtr node_;
-  /** @brief Callback that reports changes to the hand state. */
   std::function<void(HandState)> state_callback_;
 
-  /** @brief Client for the qbhand closure-command simulator service. */
   rclcpp::Client<qbhand_interfaces::srv::SetClosure>::SharedPtr
       set_closure_client_;
-  /** @brief Client for the qbhand live-statistics simulator service. */
   rclcpp::Client<qbhand_interfaces::srv::GetStatistics>::SharedPtr
       get_statistics_client_;
 };

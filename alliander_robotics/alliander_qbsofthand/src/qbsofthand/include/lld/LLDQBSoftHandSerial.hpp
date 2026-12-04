@@ -10,34 +10,27 @@
 #include "../interfaces/IQBSoftHandIndustry.hpp"
 #include "../lld/Serial.hpp"
 
-/**
- * @brief Low-level qb SoftHand implementation that communicates over serial.
- *
- * This class converts closure commands to Elmo serial protocol commands,
- * optionally queues commands, queries hand measurements, and reports state
- * changes through a callback.
- */
 class LLDQBSoftHandSerial : public IQBSoftHandIndustry {
  public:
   /**
-   * @brief Construct a serial low-level qb SoftHand implementation.
+   * @brief Construct a new LLDQBSoftHandSerial object.
    *
    * @throws std::runtime_error if the serial port fails to open.
-   * @param device_adres Device path or name, for example "/dev/ttyACM0".
-   * @param baud_rate Serial communication speed in bits per second.
-   * @param state_callback Function called whenever the hand state changes.
+   * @param device_adres the adres of the serial device, e.g. "/dev/ttyACM0"
+   * @param baud_rate the baud rate of the serial device, e.g. 19200
+   * @param state_callback a callback function that will be called whenever the
+   * hand state changes
    */
   LLDQBSoftHandSerial(const std::string& device_adres, uint32_t baud_rate,
                       std::function<void(HandState)> state_callback);
 
   /**
-   * @brief Stop the queue worker and destroy the serial implementation.
+   * @brief Destroy the LLDQBSoftHandSerial object
    */
   ~LLDQBSoftHandSerial() override;
 
   /**
-   * @brief Deleted copy constructor to prevent copying the owned serial
-   * connection.
+   * @brief Deleted copy constructor to prevent copying
    */
   LLDQBSoftHandSerial(const LLDQBSoftHandSerial&) = delete;
 
@@ -139,14 +132,7 @@ class LLDQBSoftHandSerial : public IQBSoftHandIndustry {
   bool is_holding_something() override;
 
   /**
-   * @brief Map an integer linearly between two ranges.
-   *
-   * @param value Value to map.
-   * @param fromLow Inclusive lower bound of the source range.
-   * @param fromHigh Inclusive upper bound of the source range.
-   * @param toLow Inclusive lower bound of the destination range.
-   * @param toHigh Inclusive upper bound of the destination range.
-   * @return int32_t Value transformed to the destination range.
+   * @brief Map a value linearly between two ranges.
    */
   static int32_t map(int32_t value, int32_t fromLow, int32_t fromHigh,
                      int32_t toLow, int32_t toHigh);
@@ -170,16 +156,10 @@ class LLDQBSoftHandSerial : public IQBSoftHandIndustry {
    */
   double query_double(const std::string& command);
 
-  /** @brief Pending serialized Elmo commands when queueing is enabled. */
   std::queue<std::string> command_queue_;
-  /** @brief Worker thread that processes queued commands. */
   std::thread queue_thread_;
-  /** @brief Synchronous serial-port interface for device communication. */
   Serial serial_;
-  /** @brief Whether closure commands are queued instead of sent immediately. */
   bool is_queueing_;
-  /** @brief Whether the queue worker should continue running. */
   bool running_;
-  /** @brief Callback that reports changes to the hand state. */
   std::function<void(HandState)> state_callback_;
 };

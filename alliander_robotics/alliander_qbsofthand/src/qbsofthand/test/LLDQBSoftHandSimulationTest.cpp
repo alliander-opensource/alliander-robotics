@@ -40,39 +40,33 @@ const ::testing::Environment* const kRosEnv =
  * It exposes the same closure and statistics services and lets tests configure
  * the service responses and inspect the most recent closure request.
  */
-    class FakeSimulator : public rclcpp::Node
-    {
-    public:/**
+class FakeSimulator : public rclcpp::Node {
+ public:
+  /**
    * @brief Construct the fake simulator and register both test services.
    */
   FakeSimulator() : Node("fake_qbhand_sim") {
-        FakeSimulator() : Node("fake_qbhand_sim")
-        {
-            set_closure_srv_ = create_service<SetClosure>(
-                "/qbhand_sim/set_closure",
-                [this](const std::shared_ptr<SetClosure::Request> request,
-                       std::shared_ptr<SetClosure::Response> response)
-                {
-                    std::lock_guard<std::mutex> lock(mutex_);
-                    last_request_ = *request;
-                    ++set_closure_calls_;
-                    response->accepted = accept_;
-                    response->message = accept_ ? "accepted" : "rejected by fake";
-                    if (accept_)
-                    {
+    set_closure_srv_ = create_service<SetClosure>(
+        "/qbhand_sim/set_closure",
+        [this](const std::shared_ptr<SetClosure::Request> request,
+               std::shared_ptr<SetClosure::Response> response) {
+          std::lock_guard<std::mutex> lock(mutex_);
+          last_request_ = *request;
+          ++set_closure_calls_;
+          response->accepted = accept_;
+          response->message = accept_ ? "accepted" : "rejected by fake";
+          if (accept_) {
             response->accepted_position = request->position;
             position_ = request->position;
           }
         });
 
-            get_statistics_srv_ = create_service<GetStatistics>(
-                "/qbhand_sim/get_statistics",
-                [this](const std::shared_ptr<GetStatistics::Request>,
-                       std::shared_ptr<GetStatistics::Response> response)
-                {
-                    std::lock_guard<std::mutex> lock(mutex_);
-                    if (drifting_)
-                    {
+    get_statistics_srv_ = create_service<GetStatistics>(
+        "/qbhand_sim/get_statistics",
+        [this](const std::shared_ptr<GetStatistics::Request>,
+               std::shared_ptr<GetStatistics::Response> response) {
+          std::lock_guard<std::mutex> lock(mutex_);
+          if (drifting_) {
             position_ += 5.0;
           }
           response->position = position_;
@@ -91,14 +85,12 @@ const ::testing::Environment* const kRosEnv =
    */
   void set_statistics(const double position, const double voltage,
                       const double current, const double velocity) {
-                            const double current, const double velocity)
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            position_ = position;
-            voltage_ = voltage;
-            current_ = current;
-            velocity_ = velocity;
-        }
+    std::lock_guard<std::mutex> lock(mutex_);
+    position_ = position;
+    voltage_ = voltage;
+    current_ = current;
+    velocity_ = velocity;
+  }
 
   /**
    * @brief Get the number of received closure requests.
@@ -164,13 +156,12 @@ class LLDQBSoftHandSimulationTest : public testing::Test {
     executor_.add_node(lld_node_);
     spin_thread_ = std::thread([this]() { executor_.spin(); });
 
-        lld_ = std::make_unique<LLDQBSoftHandSimulation>(
-            lld_node_, [this](HandState state)
-            {
-                std::lock_guard<std::mutex> lock(states_mutex_);
-                states_.push_back(state);
-            });
-    }
+    lld_ = std::make_unique<LLDQBSoftHandSimulation>(
+        lld_node_, [this](HandState state) {
+          std::lock_guard<std::mutex> lock(states_mutex_);
+          states_.push_back(state);
+        });
+  }
 
   /** @brief Stop the executor and destroy the nodes and implementation. */
   void TearDown() override {
@@ -213,9 +204,8 @@ class LLDQBSoftHandSimulationTest : public testing::Test {
 /**
  * @brief Verify that the simulated hand is always reported initialized.
  */
-TEST_F(LLDQBSoftHandSimulationTest, IsInitializedReturnsTrue)
-{
-    EXPECT_TRUE(lld_->is_initialized());
+TEST_F(LLDQBSoftHandSimulationTest, IsInitializedReturnsTrue) {
+  EXPECT_TRUE(lld_->is_initialized());
 }
 
 /**
@@ -224,9 +214,8 @@ TEST_F(LLDQBSoftHandSimulationTest, IsInitializedReturnsTrue)
  * Checks the closure position, speed, and 320 mA current value derived from
  * the 80 percent current request.
  */
-TEST_F(LLDQBSoftHandSimulationTest, SetClosureSuccessSendsValuesToSimulator)
-{
-    EXPECT_EQ(lld_->set_closure(50.0, 40.0, 80.0), 0);
+TEST_F(LLDQBSoftHandSimulationTest, SetClosureSuccessSendsValuesToSimulator) {
+  EXPECT_EQ(lld_->set_closure(50.0, 40.0, 80.0), 0);
 
   ASSERT_EQ(sim_node_->set_closure_calls(), 1);
   const SetClosure::Request request = sim_node_->last_request();
@@ -238,9 +227,8 @@ TEST_F(LLDQBSoftHandSimulationTest, SetClosureSuccessSendsValuesToSimulator)
 /**
  * @brief Verify that voltage statistics are returned by the simulation.
  */
-TEST_F(LLDQBSoftHandSimulationTest, GetVoltageSuccessToSimulator)
-{
-    sim_node_->set_statistics(50.0, 24.0, 320.0, 12.5);
+TEST_F(LLDQBSoftHandSimulationTest, GetVoltageSuccessToSimulator) {
+  sim_node_->set_statistics(50.0, 24.0, 320.0, 12.5);
 
   EXPECT_DOUBLE_EQ(lld_->get_voltage(), 24.0);
 }
@@ -248,9 +236,8 @@ TEST_F(LLDQBSoftHandSimulationTest, GetVoltageSuccessToSimulator)
 /**
  * @brief Verify that current statistics are returned by the simulation.
  */
-TEST_F(LLDQBSoftHandSimulationTest, GetCurrentSuccessToSimulator)
-{
-    sim_node_->set_statistics(50.0, 24.0, 320.0, 12.5);
+TEST_F(LLDQBSoftHandSimulationTest, GetCurrentSuccessToSimulator) {
+  sim_node_->set_statistics(50.0, 24.0, 320.0, 12.5);
 
   EXPECT_DOUBLE_EQ(lld_->get_current(), 320.0);
 }
@@ -258,9 +245,8 @@ TEST_F(LLDQBSoftHandSimulationTest, GetCurrentSuccessToSimulator)
 /**
  * @brief Verify that velocity statistics are returned by the simulation.
  */
-TEST_F(LLDQBSoftHandSimulationTest, GetClosureSuccessToSimulator)
-{
-    sim_node_->set_statistics(50.0, 24.0, 320.0, 12.5);
+TEST_F(LLDQBSoftHandSimulationTest, GetClosureSuccessToSimulator) {
+  sim_node_->set_statistics(50.0, 24.0, 320.0, 12.5);
 
   EXPECT_DOUBLE_EQ(lld_->get_velocity(), 12.5);
 }

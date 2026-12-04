@@ -24,7 +24,7 @@ class Serial {
    * @param port_path Device path or name of the serial port.
    * @param baud_rate Communication speed in bits per second.
    */
-  Serial(const std::string& port_path, uint32_t baud_rate);
+  Serial(const std::string &port_path, uint32_t baud_rate);
 
   /**
    * @brief Reopen this object using the configuration of another Serial.
@@ -32,12 +32,12 @@ class Serial {
    * @param other Serial object whose port path and baud rate are copied.
    * @return Serial& Reference to this object.
    */
-  Serial& operator=(Serial const&);
+  Serial &operator=(Serial const &);
 
   /**
    * @brief Copy construction is disabled because the serial port is owned.
    */
-  Serial(const Serial&) = delete;
+  Serial(const Serial &) = delete;
 
   /**
    * @brief Close the serial port if it is open.
@@ -52,14 +52,14 @@ class Serial {
    * @param port_path Device path or name of the serial port.
    * @param baud_rate Communication speed in bits per second.
    */
-  void open(const std::string& port_path, uint32_t baud_rate);
+  void open(const std::string &port_path, uint32_t baud_rate);
 
   /**
    * @brief Write a message to the opened serial port.
    *
    * @param message Message bytes to transmit.
    */
-  void write(const std::string& message);
+  void write(const std::string &message);
 
   /**
    * @brief Read one message from the serial buffer.
