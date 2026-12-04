@@ -9,33 +9,31 @@
 #include <rclcpp/executors/multi_threaded_executor.hpp>
 #include <rclcpp/node_options.hpp>
 
-#include "diagnostics_node.hpp"
+#include "base_diagnostics.hpp"
 
 GpsDiagnostics::GpsDiagnostics(rclcpp::Node::SharedPtr node,
-                               const GpsConfig& config)
-    : BaseDiagnostics("GPS Status", "gps"), node_(node) {
-  sub_gps = node_->create_subscription<sensor_msgs::msg::NavSatFix>(
-      config.fix_topic, rclcpp::SensorDataQoS(),
-      std::bind(&GpsDiagnostics::gps_cb, this, std::placeholders::_1));
-
+                               const DiagnosticsConfig& config)
+    : Diagnostics(node, config) {
   // Register timeouts
-  warning_timeout_ = std::chrono::seconds(config.timeouts[0]);
-  error_timeout_ = std::chrono::seconds(config.timeouts[1]);
-  stale_timeout_ = std::chrono::seconds(config.timeouts[2]);
+  warning_timeout_ = std::chrono::milliseconds(config.warning_timeout);
+  error_timeout_ = std::chrono::milliseconds(config.error_timeout);
+  stale_timeout_ = std::chrono::milliseconds(config.stale_timeout);
 }
 
-void GpsDiagnostics::gps_cb(const sensor_msgs::msg::NavSatFix::SharedPtr msg) {
+void GpsDiagnostics::callback(
+    const sensor_msgs::msg::NavSatFix::SharedPtr msg) {
   std::lock_guard<std::mutex> lock(mutex_);
 
-  gps_msg_received = true;
+  msg_received_ = true;
 
-  latest_msg_time = msg->header.stamp;
+  latest_msg_time_ = msg->header.stamp;
   latest_covariance =
       fmax(msg->position_covariance[0], msg->position_covariance[4]);
   latest_fix_status = msg->status.status;
 }
 
 void GpsDiagnostics::evaluate(rclcpp::Time now) {
+  evaluateDiagnostics(now);
   std::lock_guard<std::mutex> lock(mutex_);
 
   status_.values.clear();
@@ -92,19 +90,4 @@ void GpsDiagnostics::evaluate(rclcpp::Time now) {
   kv.value = std::to_string(latest_covariance);
 
   status_.values.push_back(kv);
-}
-
-int main(int argc, char** argv) {
-  rclcpp::init(argc, argv);
-  rclcpp::NodeOptions node_options;
-  node_options.automatically_declare_parameters_from_overrides(true);
-  rclcpp::Node::SharedPtr node =
-      std::make_shared<rclcpp::Node>("alliander_diagnostics", node_options);
-  DiagnosticsNode diagnostics(node);
-  rclcpp::executors::MultiThreadedExecutor executor;
-  executor.add_node(node);
-  executor.spin();
-
-  rclcpp::shutdown();
-  return 0;
 }

@@ -106,6 +106,29 @@ class Child(Config):
     connects_to: str = ""
 
 
+@dataclass
+class DiagnosticConfig(Config):
+    """Configuration for a diagnostics topic.
+
+    Attributes:
+        name (str): Name of the diagnostic, used to make the status name unique within a platform.
+            Defaults to msg_type when empty.
+        msg_type (str): Kind of diagnostic, selecting the message type and checks in the diagnostics node.
+            One of "gps", "imu", "point_cloud", "compressed_image", "costmap".
+        topic (str): Topic to subscribe to, relative to the platform namespace.
+        warning_timeout (int): Timeout in ms before transitioning to a WARN status.
+        error_timeout (int): Timeout in ms before transitioning to a ERROR status.
+        stale_timeout (int): Timeout in ms before transitioning to a STALE status.
+    """
+
+    name: str = ""
+    msg_type: str = ""
+    topic: str = ""
+    warning_timeout: int = 100
+    error_timeout: int = 1000
+    stale_timeout: int = 5000
+
+
 # General platform definition:
 @dataclass
 class Platform(Config):
@@ -118,8 +141,7 @@ class Platform(Config):
         namespace (str): Namespace for the platform.
         platform_type (str): Type identifier for the platform.
         simulation (bool): Whether the platform is running in simulation.
-        diagnostic_topic (str): topic related to the platform to monitor for diagnostic data.
-        diagnostic_timeouts (tuple[int, int, int]): timeout to trigger status levels WARN, ERROR, and STALE.
+        diagnostic_config (DiagnosticConfig): Diagnostics of the platform's main topic, disabled when its topic is empty.
         parent (Parent): Parent platform configuration.
         childs (list[Child]): List of child platform configurations.
         initialized (bool): Whether the platform has been initialized.
@@ -132,13 +154,21 @@ class Platform(Config):
     platform_type: str = ""
     simulation: bool = True
 
-    diagnostic_topic: str = ""
-    diagnostic_timeouts: tuple[int, int, int] = (2, 5, 10)
+    diagnostic_config: DiagnosticConfig = field(default_factory=DiagnosticConfig)
 
     parent: Parent = field(default_factory=Parent)
     childs: list[Child] = field(default_factory=list[Child])
 
     initialized: bool = False
+
+    @property
+    def diagnostic_configs(self) -> list[DiagnosticConfig]:
+        """All diagnostics to monitor for this platform.
+
+        Returns:
+            list[DiagnosticConfig]: The enabled diagnostic configurations.
+        """
+        return [self.diagnostic_config] if self.diagnostic_config.topic else []
 
     def __post_init__(self) -> None:
         """Initialize the platform configuration."""
@@ -222,6 +252,7 @@ class Nav2Config(Config):
         controller (Literal["dwb", "graceful_motion", "mppi", "pure_pursuit", "rotation_shim", "vector_pursuit"]): Navigation controller type to use.
         map (Literal["simulation_map", "ipkw", "ipkw_buiten"]): Map to use for navigation.
         window_size (int): Window size parameter.
+        costmap_diagnostic (DiagnosticConfig): Diagnostics of the global costmap, monitored when navigation is enabled.
     """
 
     collision_monitor: bool = False
@@ -242,6 +273,16 @@ class Nav2Config(Config):
     ] = "mppi"
     map: Literal["simulation_map", "ipkw", "ipkw_buiten"] = "simulation_map"
     window_size: int = 10
+    costmap_diagnostic: DiagnosticConfig = field(
+        default_factory=lambda: DiagnosticConfig(
+            name="costmap",
+            msg_type="costmap",
+            topic="global_costmap/costmap_raw",
+            warning_timeout=1000,
+            error_timeout=3000,
+            stale_timeout=10000,
+        )
+    )
 
 
 @dataclass
@@ -380,6 +421,18 @@ class Vehicle(Platform):
     bt_config: BehaviorTreeConfig = field(default_factory=BehaviorTreeConfig)
 
     @property
+    def diagnostic_configs(self) -> list[DiagnosticConfig]:
+        """All diagnostics to monitor for this vehicle, including Nav2's.
+
+        Returns:
+            list[DiagnosticConfig]: The enabled diagnostic configurations.
+        """
+        configs = super().diagnostic_configs
+        if self.nav2_config.navigation and self.nav2_config.costmap_diagnostic.topic:
+            configs.append(self.nav2_config.costmap_diagnostic)
+        return configs
+
+    @property
     def nav2(self) -> bool:
         """Boolean that indicates whether any Nav2 features are enabled.
 
@@ -415,6 +468,15 @@ class Camera(Platform):
 
     platform_type: str = "Camera"
     simulate_high_resolution: bool = False
+    diagnostic_config: DiagnosticConfig = field(
+        default_factory=lambda: DiagnosticConfig(
+            msg_type="compressed_image",
+            topic="image/color/compressed",
+            warning_timeout=1000,
+            error_timeout=3000,
+            stale_timeout=10000,
+        )
+    )
 
 
 @dataclass
@@ -426,6 +488,15 @@ class ThermalCamera(Platform):
     """
 
     platform_type: str = "ThermalCamera"
+    diagnostic_config: DiagnosticConfig = field(
+        default_factory=lambda: DiagnosticConfig(
+            msg_type="compressed_image",
+            topic="image/thermal/compressed",
+            warning_timeout=1000,
+            error_timeout=3000,
+            stale_timeout=10000,
+        )
+    )
 
 
 @dataclass
@@ -441,6 +512,15 @@ class Lidar(Platform):
     platform_type: str = "Lidar"
     ip_address: str = "10.15.20.5"
     ip_udp_destination: str = "10.15.20.3"
+    diagnostic_config: DiagnosticConfig = field(
+        default_factory=lambda: DiagnosticConfig(
+            msg_type="point_cloud",
+            topic="scan/points",
+            warning_timeout=500,
+            error_timeout=2000,
+            stale_timeout=5000,
+        )
+    )
 
 
 @dataclass
@@ -463,8 +543,7 @@ class GPS(Platform):
         usb_device (str): USB serial name (e.g. PANTHER), to be set by the ublox_serial.py script.
         operation_mode (Literal["fb_base", "fb_rover", "mb_base", "mb_rover", "rover"]): Operation mode of the GPS receiver.
         device_family (Literal["F9P", "F9R", "X20P"]): U-Blox chip device family.
-        diagnostic_topic (str): GPS topic to monitor for diagnostic data.
-        diagnostic_timeouts (tuple[int, int, int]): timeout to trigger status levels WARN, ERROR, and STALE.
+        diagnostic_config (DiagnosticConfig): Diagnostics of the GPS fix topic.
         ntrip_config (NtripConfig): NTRIP configuration for the GPS platform.
     """
 
@@ -474,10 +553,17 @@ class GPS(Platform):
         "rover"
     )
     device_family: Literal["F9P", "F9R", "X20P"] = "X20P"
-    diagnostic_topic: str = "gps/fix"
-    diagnostic_timeouts: tuple[int, int, int] = (3, 5, 10)
 
     ntrip_config: NtripConfig = field(default_factory=NtripConfig)
+    diagnostic_config: DiagnosticConfig = field(
+        default_factory=lambda: DiagnosticConfig(
+            msg_type="gps",
+            topic="gps/fix",
+            warning_timeout=500,
+            error_timeout=2000,
+            stale_timeout=5000,
+        )
+    )
 
 
 @dataclass
@@ -487,10 +573,21 @@ class IMU(Platform):
     Attributes:
         platform_type (str): Type identifier for the platform.
         usb_device (str): USB device path, e.g. /dev/imu.
+        diagnostic_config (DiagnosticConfig): Diagnostics of the IMU data topic.
     """
 
     platform_type: str = "IMU"
     usb_device: str = "/dev/imu"
+
+    diagnostic_config: DiagnosticConfig = field(
+        default_factory=lambda: DiagnosticConfig(
+            msg_type="imu",
+            topic="imu/data",
+            warning_timeout=200,
+            error_timeout=2000,
+            stale_timeout=5000,
+        )
+    )
 
 
 @dataclass
