@@ -37,6 +37,8 @@ class DiagnosticsNode {
   rclcpp::Publisher<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr pub_diag;
   /// Timer used to periodically trigger diagnostics evaluation.
   rclcpp::TimerBase::SharedPtr timer;
+
+  rclcpp::Clock steady_clock_{RCL_STEADY_TIME};
   /// Collection of diagnostic modules managed by this node.
   std::vector<std::shared_ptr<BaseDiagnostics>> diagnostics_modules;
 
