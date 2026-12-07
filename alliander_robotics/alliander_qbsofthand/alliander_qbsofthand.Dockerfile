@@ -11,11 +11,9 @@ FROM $BASE_IMAGE AS builder
 ARG SRC_DIRECTORY
 ENV ROS_DISTRO=jazzy
 
-# Install external packages: qbrobotics SoftHand Industry repo ophalen.
-# De industry-API zit daarin als vooraf gecompileerde libs (geen broncode om te bouwen).
+# Clone the qbrobotics SoftHand Industry ROS repository and copy the required libraries and headers.
 WORKDIR /$WORKDIR/external
 RUN git clone --depth 1 --branch production-humble https://bitbucket.org/qbrobotics/qbshin-ros.git qbshin-ros
-# Zoek de benodigde libs en de header en kopieer ze naar een vaste map.
 RUN set -e; \
     mkdir -p /$WORKDIR/external/qbdevice-lib/lib /$WORKDIR/external/qbdevice-lib/include; \
     for n in libqbrobotics_driver_IN.a libSerial.a; do \
@@ -43,7 +41,6 @@ RUN /$WORKDIR/colcon_build.sh
 FROM ${BASE_IMAGE}
 ENV ROS_DISTRO=jazzy
 
-# De qbrobotics libs zijn statisch gelinkt, dus de external map is niet nodig in runtime.
 WORKDIR /$WORKDIR/ros
 COPY --from=builder /$WORKDIR/ros /$WORKDIR/ros
 RUN --mount=type=cache,id=apt-cache,target=/var/cache/apt,sharing=locked --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked /$WORKDIR/rosdep_install.sh --exec
