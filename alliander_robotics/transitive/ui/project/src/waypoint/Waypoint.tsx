@@ -2,39 +2,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import L from "leaflet";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Marker } from "react-leaflet";
+import { markerIcon } from "../map/Icons";
 import type { useWaypoints } from "./useWaypoints";
 import type { Waypoint } from "./waypoints";
-
-function waypointIcon(
-  index: number,
-  reached: boolean,
-  current: boolean,
-  selected: boolean,
-  rotation: number | null,
-) {
-  const classes = [
-    "waypoint-marker",
-    reached && "reached",
-    current && "current",
-    selected && "selected",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
-  const heading =
-    rotation !== null
-      ? `<div class="waypoint-marker heading" style="transform: rotate(${rotation}rad)"></div>`
-      : "";
-
-  return L.divIcon({
-    className: "",
-    html: `<div class="${classes}">${heading}${index + 1}</div>`,
-    iconAnchor: [12, 12],
-  });
-}
 
 export function WaypointMarker({
   index,
@@ -51,8 +23,9 @@ export function WaypointMarker({
   const onRotateRef = useRef(waypoints.onRotate);
 
   const icon = useMemo(
-    () => waypointIcon(index, wp.reached, wp.current, isSelected, wp.rot),
-    [index, wp.reached, wp.current, isSelected, wp.rot],
+    () =>
+      markerIcon("waypoint", wp.rot, index, wp.reached, wp.current, isSelected),
+    [wp.rot, index, wp.reached, wp.current, isSelected],
   );
   const position = useMemo<[number, number]>(
     () => [wp.lat, wp.lng],

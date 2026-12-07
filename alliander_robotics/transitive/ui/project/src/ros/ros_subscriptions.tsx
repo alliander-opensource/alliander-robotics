@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
+import { headingFromQuaternion } from "../missionHelpers";
 
 export interface Subscription {
   topic: string;
@@ -15,6 +16,7 @@ export interface Subscriptions {
   battery: number | null;
   estop: boolean | null;
   position: [number, number] | null;
+  heading: number | null;
   reachedCount: number;
   plan: [number, number][] | null;
 }
@@ -24,6 +26,7 @@ export function Subscriptions(namespace: string) {
   const [battery, setBattery] = useState<number | null>(null);
   const [estop, setEstop] = useState<boolean | null>(null);
   const [position, setPosition] = useState<[number, number] | null>(null);
+  const [heading, setHeading] = useState<number | null>(null);
   const [reachedCount, setReachedCount] = useState<number>(0);
   const [plan, setPlan] = useState<[number, number][] | null>(null);
 
@@ -54,6 +57,14 @@ export function Subscriptions(namespace: string) {
         if (data && data.length >= 1) {
           setEstop(data[0]);
         }
+      },
+    },
+    {
+      topic: `/${namespace}/odometry/global`,
+      fields: ["/pose/pose/orientation"],
+      callback: (data: any) => {
+        setHeading(headingFromQuaternion(data[0]));
+        console.log("Heading: ", heading);
       },
     },
     {
@@ -97,6 +108,7 @@ export function Subscriptions(namespace: string) {
     battery,
     estop,
     position,
+    heading,
     reachedCount,
     plan,
   };
