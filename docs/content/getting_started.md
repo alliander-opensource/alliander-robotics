@@ -49,13 +49,13 @@ This will install all the Python dependencies in the `.venv` directory in the ro
 This repository support different robot and sensor platforms, which are described in the [Platforms](platforms) section. We provide docker images for the different platforms and for dependencies like Gazebo, MoveIt and Nav2. One can build these containers using:
 
 ```bash
-uv run image_manager.py --build
+uv run manager.py --build
 ```
 
 Or, when you haven't made changes yet to the code, you can also pull the existing docker images from our [Docker Hub](https://hub.docker.com/u/allianderrobotics) by using the `--pull` flag. If this is the first time, it can take quite some time to pull the image.
 
 ```bash
-uv run image_manager.py --pull
+uv run manager.py --pull
 ```
 
 In both cases it is possible to execute the task for a selected list of packages by adding the `--components` flag to the command.
