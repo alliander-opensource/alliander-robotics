@@ -20,16 +20,10 @@ GpsDiagnostics::GpsDiagnostics(rclcpp::Node::SharedPtr node,
   stale_timeout_ = std::chrono::milliseconds(config.stale_timeout);
 }
 
-void GpsDiagnostics::callback(
-    const sensor_msgs::msg::NavSatFix::SharedPtr msg) {
-  std::lock_guard<std::mutex> lock(mutex_);
-
-  msg_received_ = true;
-
-  latest_msg_time_ = msg->header.stamp;
+void GpsDiagnostics::processMessage(const sensor_msgs::msg::NavSatFix& msg) {
   latest_covariance =
-      fmax(msg->position_covariance[0], msg->position_covariance[4]);
-  latest_fix_status = msg->status.status;
+      fmax(msg.position_covariance[0], msg.position_covariance[4]);
+  latest_fix_status = msg.status.status;
 }
 
 void GpsDiagnostics::evaluate(rclcpp::Time now) {
@@ -38,30 +32,11 @@ void GpsDiagnostics::evaluate(rclcpp::Time now) {
 
   status_.values.clear();
 
-  if (!gps_msg_received) {
-    // Never received GPS data
-    status_.level = diagnostic_msgs::msg::DiagnosticStatus::STALE;
-    status_.message = "No GPS data received";
+  if (status_.level != diagnostic_msgs::msg::DiagnosticStatus::OK) {
     return;
   }
 
-  rclcpp::Duration since_last = now - latest_msg_time;
-
-  if (since_last > warning_timeout_) {
-    // No data received in time
-    status_.level = diagnostic_msgs::msg::DiagnosticStatus::WARN;
-    status_.message = "Warning: no GPS signal received anymore";
-
-    // Handle "no data received" escalations:
-    if (since_last > stale_timeout_) {
-      status_.level = diagnostic_msgs::msg::DiagnosticStatus::STALE;
-      status_.message = "Stale: no GPS signal received";
-    } else if (since_last > error_timeout_) {
-      status_.level = diagnostic_msgs::msg::DiagnosticStatus::ERROR;
-      status_.message = "Error: no GPS signal received";
-    }
-
-  } else if (latest_fix_status < 0) {
+  if (latest_fix_status < 0) {
     // According to the GPS data, the signal is lost
     status_.level = diagnostic_msgs::msg::DiagnosticStatus::ERROR;
     status_.message = "GPS signal lost";
