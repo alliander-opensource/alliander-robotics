@@ -5,10 +5,13 @@
 #ifndef BASE_DIAGNOSTICS_HPP_
 #define BASE_DIAGNOSTICS_HPP_
 
+#include <rcl/time.h>
+
 #include <chrono>
 #include <diagnostic_msgs/msg/diagnostic_status.hpp>
 #include <mutex>
 #include <rclcpp/rclcpp.hpp>
+#include <rclcpp/timer.hpp>
 
 /**
  * @brief Configuration for a diagnostics instance.
@@ -69,7 +72,9 @@ class Diagnostics : public BaseDiagnostics {
   void evaluate(rclcpp::Time now) override { evaluateDiagnostics(now); };
 
   void evaluateDiagnostics(rclcpp::Time now) {
-    if (latest_msg_time_ == rclcpp::Time(0)) {
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    if (!msg_received_) {
       // Never received data
       status_.level = diagnostic_msgs::msg::DiagnosticStatus::STALE;
       status_.message = "No data received";
@@ -115,20 +120,28 @@ class Diagnostics : public BaseDiagnostics {
     std::lock_guard<std::mutex> lock(mutex_);
 
     msg_received_ = true;
-    latest_msg_time_ = msg->header.stamp;
+    // use steady_clock_ to keep force RCL_STEADY_TIME for each clock type
+    // otherwise, sim messages may use RCL_SYSTEM_TIME, while the
+    // latest_msg_time_ is RCL_ROS_TIME
+    latest_msg_time_ = steady_clock_.now();
 
     processMessage(*msg);
   }
 
-  virtual void processMessage(const T&) {}
+  // Parent function already locks mutex_, derived implementations should not
+  // re-lock. (known from experience)
+  virtual void processMessage(const T&) {
+    // Default implementation: no additional diagnostics
+  };
 
   /// Current diagnostic status message.
   diagnostic_msgs::msg::DiagnosticStatus status_;
 
   rclcpp::Node::SharedPtr node_;
   typename rclcpp::Subscription<T>::SharedPtr sub_;
+  rclcpp::Clock steady_clock_{RCL_STEADY_TIME};
+  rclcpp::Time latest_msg_time_{0, 0, RCL_STEADY_TIME};
   bool msg_received_{false};
-  rclcpp::Time latest_msg_time_ = rclcpp::Time(0);
 
   /// Mutex protecting access to the status message.
   std::mutex mutex_;

@@ -69,7 +69,7 @@ void DiagnosticsNode::diagnostics_cb() {
   array.header.stamp = node_->now();
 
   for (auto& module : diagnostics_modules) {
-    module->evaluate(node_->now());
+    module->evaluate(steady_clock_.now());
 
     array.status.push_back(module->get_status());
   }
