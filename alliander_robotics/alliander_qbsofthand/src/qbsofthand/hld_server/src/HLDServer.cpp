@@ -10,87 +10,85 @@ HLDServer::HLDServer(rclcpp::Node::SharedPtr lld_node)
     : Node("hld_server"),
       lld_node_(std::move(lld_node)),
       qbsoft_hand_(nullptr) {
-  this->declare_parameter<bool>("simulation", true);
+  this->declare_parameter<bool>("simulation", false);
   init_qbsofthand_srv_ =
       this->create_service<hld_interfaces::srv::InitQBSoftHand>(
           "init_qbsofthand",
           [this](const std::shared_ptr<
-                     hld_interfaces::srv::InitQBSoftHand::Request> &request,
+                     hld_interfaces::srv::InitQBSoftHand::Request>& request,
                  const std::shared_ptr<
-                     hld_interfaces::srv::InitQBSoftHand::Response> &response) {
+                     hld_interfaces::srv::InitQBSoftHand::Response>& response) {
             init_qbsofthand_callback(request, response);
           });
 
   set_closure_srv_ = this->create_service<hld_interfaces::srv::SetClosure>(
       "set_closure",
-      [this](const std::shared_ptr<hld_interfaces::srv::SetClosure::Request>
-                 &request,
-             const std::shared_ptr<hld_interfaces::srv::SetClosure::Response>
-                 &response) { set_closure_callback(request, response); });
+      [this](const std::shared_ptr<hld_interfaces::srv::SetClosure::Request>&
+                 request,
+             const std::shared_ptr<hld_interfaces::srv::SetClosure::Response>&
+                 response) { set_closure_callback(request, response); });
 
   set_queue_srv_ = this->create_service<hld_interfaces::srv::SetQueue>(
       "set_queue",
-      [this](const std::shared_ptr<hld_interfaces::srv::SetQueue::Request>
-                 &request,
-             const std::shared_ptr<hld_interfaces::srv::SetQueue::Response>
-                 &response) { set_queue_callback(request, response); });
+      [this](const std::shared_ptr<hld_interfaces::srv::SetQueue::Request>&
+                 request,
+             const std::shared_ptr<hld_interfaces::srv::SetQueue::Response>&
+                 response) { set_queue_callback(request, response); });
 
   is_initialized_srv_ =
       this->create_service<hld_interfaces::srv::IsInitialized>(
           "is_initialized",
-          [this](
-              const std::shared_ptr<hld_interfaces::srv::IsInitialized::Request>
-                  &request,
-              const std::shared_ptr<
-                  hld_interfaces::srv::IsInitialized::Response> &response) {
+          [this](const std::shared_ptr<
+                     hld_interfaces::srv::IsInitialized::Request>& request,
+                 const std::shared_ptr<
+                     hld_interfaces::srv::IsInitialized::Response>& response) {
             is_initialized_callback(request, response);
           });
 
   get_position_srv_ = this->create_service<hld_interfaces::srv::GetPosition>(
       "get_position",
-      [this](const std::shared_ptr<hld_interfaces::srv::GetPosition::Request>
-                 &request,
-             const std::shared_ptr<hld_interfaces::srv::GetPosition::Response>
-                 &response) { get_position_callback(request, response); });
+      [this](const std::shared_ptr<hld_interfaces::srv::GetPosition::Request>&
+                 request,
+             const std::shared_ptr<hld_interfaces::srv::GetPosition::Response>&
+                 response) { get_position_callback(request, response); });
 
   get_current_srv_ = this->create_service<hld_interfaces::srv::GetCurrent>(
       "get_current",
-      [this](const std::shared_ptr<hld_interfaces::srv::GetCurrent::Request>
-                 &request,
-             const std::shared_ptr<hld_interfaces::srv::GetCurrent::Response>
-                 &response) { get_current_callback(request, response); });
+      [this](const std::shared_ptr<hld_interfaces::srv::GetCurrent::Request>&
+                 request,
+             const std::shared_ptr<hld_interfaces::srv::GetCurrent::Response>&
+                 response) { get_current_callback(request, response); });
 
   get_velocity_srv_ = this->create_service<hld_interfaces::srv::GetVelocity>(
       "get_velocity",
-      [this](const std::shared_ptr<hld_interfaces::srv::GetVelocity::Request>
-                 &request,
-             const std::shared_ptr<hld_interfaces::srv::GetVelocity::Response>
-                 &response) { get_velocity_callback(request, response); });
+      [this](const std::shared_ptr<hld_interfaces::srv::GetVelocity::Request>&
+                 request,
+             const std::shared_ptr<hld_interfaces::srv::GetVelocity::Response>&
+                 response) { get_velocity_callback(request, response); });
 
   emergency_stop_srv_ =
       this->create_service<hld_interfaces::srv::EmergencyStop>(
           "emergency_stop",
-          [this](
-              const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Request>
-                  &request,
-              const std::shared_ptr<
-                  hld_interfaces::srv::EmergencyStop::Response> &response) {
+          [this](const std::shared_ptr<
+                     hld_interfaces::srv::EmergencyStop::Request>& request,
+                 const std::shared_ptr<
+                     hld_interfaces::srv::EmergencyStop::Response>& response) {
             emergency_stop_callback(request, response);
           });
 
   is_holding_srv_ = this->create_service<hld_interfaces::srv::IsHolding>(
       "is_holding",
-      [this](const std::shared_ptr<hld_interfaces::srv::IsHolding::Request>
-                 &request,
-             const std::shared_ptr<hld_interfaces::srv::IsHolding::Response>
-                 &response) { is_holding_callback(request, response); });
+      [this](const std::shared_ptr<hld_interfaces::srv::IsHolding::Request>&
+                 request,
+             const std::shared_ptr<hld_interfaces::srv::IsHolding::Response>&
+                 response) { is_holding_callback(request, response); });
 }
 
 void HLDServer::init_qbsofthand_callback(
-    const std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Request>
-        &request,
-    const std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Response>
-        &response) {
+    const std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Request>&
+        request,
+    const std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Response>&
+        response) {
   if (!state_machine_.validate_event(Event::INIT_QBSOFTHAND)) {
     response->success = false;
     response->message = "Event not possible in current state";
@@ -98,7 +96,7 @@ void HLDServer::init_qbsofthand_callback(
     return;
   }
   try {
-    auto state_callback = [this](const HandState &state) {
+    auto state_callback = [this](const HandState& state) {
       state_machine_.update_state(state);
     };
 
@@ -116,6 +114,14 @@ void HLDServer::init_qbsofthand_callback(
           request->device_name, request->baud_rate, state_callback);
     }
 
+    // Test sequence
+    qbsoft_hand_->set_closure(0.0, 12.5, 62.5);
+    qbsoft_hand_->wait_for_target_reached(0.5, 10.0);
+    qbsoft_hand_->set_closure(100.0, 12.5, 62.5);
+    qbsoft_hand_->wait_for_target_reached(0.5, 10.0);
+    qbsoft_hand_->set_closure(0.0, 12.5, 62.5);
+    qbsoft_hand_->wait_for_target_reached(0.5, 10.0);
+
     qbsoft_hand_->set_queueing(false);  // Disable queueing by default
     state_machine_.update_state(HandState::INITIALIZING);
 
@@ -126,7 +132,7 @@ void HLDServer::init_qbsofthand_callback(
                 "Initialization request processed successfully.");
     state_machine_.update_state(HandState::IDLE);
 
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     response->success = false;
     response->message = "Initialization failed. " + std::string(e.what());
     RCLCPP_ERROR(this->get_logger(), "%s",
@@ -135,9 +141,9 @@ void HLDServer::init_qbsofthand_callback(
 }
 
 void HLDServer::set_closure_callback(
-    const std::shared_ptr<hld_interfaces::srv::SetClosure::Request> &request,
-    const std::shared_ptr<hld_interfaces::srv::SetClosure::Response>
-        &response) {
+    const std::shared_ptr<hld_interfaces::srv::SetClosure::Request>& request,
+    const std::shared_ptr<hld_interfaces::srv::SetClosure::Response>&
+        response) {
   if (!state_machine_.validate_event(Event::SET_CLOSURE)) {
     response->success = false;
     response->message = "Event not possible in current state";
@@ -164,7 +170,7 @@ void HLDServer::set_closure_callback(
     RCLCPP_INFO(this->get_logger(),
                 "Set closure request processed successfully.");
 
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     RCLCPP_ERROR(this->get_logger(), "catch");
     response->success = false;
     response->message = "Failed to set closure." + std::string(e.what());
@@ -173,8 +179,8 @@ void HLDServer::set_closure_callback(
 }
 
 void HLDServer::set_queue_callback(
-    const std::shared_ptr<hld_interfaces::srv::SetQueue::Request> &request,
-    const std::shared_ptr<hld_interfaces::srv::SetQueue::Response> &response)
+    const std::shared_ptr<hld_interfaces::srv::SetQueue::Request>& request,
+    const std::shared_ptr<hld_interfaces::srv::SetQueue::Response>& response)
     const {
   if (!state_machine_.validate_event(Event::SET_QUEUE)) {
     response->success = false;
@@ -188,7 +194,7 @@ void HLDServer::set_queue_callback(
     response->message = "Queue set successfully.";
     RCLCPP_INFO(this->get_logger(),
                 "Set queue request processed successfully.");
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     response->success = false;
     response->message = "Failed to set queue." + std::string(e.what());
     RCLCPP_ERROR(this->get_logger(), "%s",
@@ -197,9 +203,9 @@ void HLDServer::set_queue_callback(
 }
 
 void HLDServer::is_initialized_callback(
-    const std::shared_ptr<hld_interfaces::srv::IsInitialized::Request> &,
-    const std::shared_ptr<hld_interfaces::srv::IsInitialized::Response>
-        &response) const {
+    const std::shared_ptr<hld_interfaces::srv::IsInitialized::Request>&,
+    const std::shared_ptr<hld_interfaces::srv::IsInitialized::Response>&
+        response) const {
   if (!state_machine_.validate_event(Event::IS_INITIALIZED)) {
     response->success = false;
     response->message = "Event not possible in current state";
@@ -213,7 +219,7 @@ void HLDServer::is_initialized_callback(
     response->message = "Initialization retrieved successfully.";
     RCLCPP_INFO(this->get_logger(),
                 "Is initialized request processed successfully.");
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     response->success = false;
     response->is_initialized = false;
     response->message =
@@ -224,8 +230,8 @@ void HLDServer::is_initialized_callback(
 }
 
 void HLDServer::get_position_callback(
-    const std::shared_ptr<hld_interfaces::srv::GetPosition::Request> &,
-    const std::shared_ptr<hld_interfaces::srv::GetPosition::Response> &response)
+    const std::shared_ptr<hld_interfaces::srv::GetPosition::Request>&,
+    const std::shared_ptr<hld_interfaces::srv::GetPosition::Response>& response)
     const {
   if (!state_machine_.validate_event(Event::GET_POSITION)) {
     response->success = false;
@@ -241,7 +247,7 @@ void HLDServer::get_position_callback(
     response->message = "Position retrieved successfully.";
     RCLCPP_INFO(this->get_logger(),
                 "Get position request processed successfully.");
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     response->success = false;
     response->position = 0.0;
     response->message = "Failed to retrieve position." + std::string(e.what());
@@ -251,8 +257,8 @@ void HLDServer::get_position_callback(
 }
 
 void HLDServer::get_current_callback(
-    const std::shared_ptr<hld_interfaces::srv::GetCurrent::Request> &,
-    const std::shared_ptr<hld_interfaces::srv::GetCurrent::Response> &response)
+    const std::shared_ptr<hld_interfaces::srv::GetCurrent::Request>&,
+    const std::shared_ptr<hld_interfaces::srv::GetCurrent::Response>& response)
     const {
   if (!state_machine_.validate_event(Event::GET_CURRENT)) {
     response->success = false;
@@ -267,7 +273,7 @@ void HLDServer::get_current_callback(
     response->message = "Current retrieved successfully.";
     RCLCPP_INFO(this->get_logger(),
                 "Get current request processed successfully.");
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     response->success = false;
     response->current = 0.0;
     response->message = "Failed to retrieve current." + std::string(e.what());
@@ -277,8 +283,8 @@ void HLDServer::get_current_callback(
 }
 
 void HLDServer::get_velocity_callback(
-    const std::shared_ptr<hld_interfaces::srv::GetVelocity::Request> &,
-    const std::shared_ptr<hld_interfaces::srv::GetVelocity::Response> &response)
+    const std::shared_ptr<hld_interfaces::srv::GetVelocity::Request>&,
+    const std::shared_ptr<hld_interfaces::srv::GetVelocity::Response>& response)
     const {
   if (!state_machine_.validate_event(Event::GET_VELOCITY)) {
     response->success = false;
@@ -293,7 +299,7 @@ void HLDServer::get_velocity_callback(
     response->message = "Velocity retrieved successfully.";
     RCLCPP_INFO(this->get_logger(),
                 "Get velocity request processed successfully.");
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     response->success = false;
     response->velocity = 0.0;
     response->message = "Failed to retrieve velocity." + std::string(e.what());
@@ -303,9 +309,9 @@ void HLDServer::get_velocity_callback(
 }
 
 void HLDServer::emergency_stop_callback(
-    const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Request> &,
-    const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Response>
-        &response) {
+    const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Request>&,
+    const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Response>&
+        response) {
   if (!state_machine_.validate_event(Event::STOP)) {
     response->success = false;
     response->message = "Event not possible in current state";
@@ -319,7 +325,7 @@ void HLDServer::emergency_stop_callback(
     response->message = "Emergency stop executed successfully.";
     RCLCPP_INFO(this->get_logger(),
                 "Emergency stop request processed successfully.");
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     response->success = false;
     response->message =
         "Failed to execute emergency stop." + std::string(e.what());
@@ -329,8 +335,8 @@ void HLDServer::emergency_stop_callback(
 }
 
 void HLDServer::is_holding_callback(
-    const std::shared_ptr<hld_interfaces::srv::IsHolding::Request> &,
-    const std::shared_ptr<hld_interfaces::srv::IsHolding::Response> &response)
+    const std::shared_ptr<hld_interfaces::srv::IsHolding::Request>&,
+    const std::shared_ptr<hld_interfaces::srv::IsHolding::Response>& response)
     const {
   if (!state_machine_.validate_event(Event::IS_HOLDING)) {
     response->success = false;
@@ -345,7 +351,7 @@ void HLDServer::is_holding_callback(
     response->message = "Holding status retrieved successfully.";
     RCLCPP_INFO(this->get_logger(),
                 "Is holding request processed successfully.");
-  } catch (const std::exception &e) {
+  } catch (const std::exception& e) {
     response->success = false;
     response->is_holding = false;
     response->message =

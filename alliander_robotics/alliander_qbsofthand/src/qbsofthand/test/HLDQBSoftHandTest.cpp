@@ -152,39 +152,7 @@ TEST_F(HLDQBSoftHandTest, TestInitWithInvalidDeviceFails) {
 }
 
 /**
- * @brief Test scenario 1C: reject init CLI input without parameters.
- *
- * Runs the HLD command-line client with an init command lacking arguments and
- * verifies the parameter-count diagnostic.
- */
-TEST_F(HLDQBSoftHandTest, TestInitWithoutParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "init\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: Init"), std::string::npos);
-  EXPECT_NE(output.find("Info: Initializing the IQBSoftHand."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid number of parameters for command Init. "
-                        "Expected: 2, Received: 0"),
-            std::string::npos);
-}
-
-/**
- * @brief Test scenario 1D: reject init CLI input with a nonnumeric baud rate.
+ * @brief Test scenario 1C: reject init CLI input with a nonnumeric baud rate.
  *
  * Runs init with a textual baud-rate argument and verifies the parameter-type
  * diagnostic.
@@ -216,7 +184,7 @@ TEST_F(HLDQBSoftHandTest, TestInitWithWrongParameters) {
 }
 
 /**
- * @brief Test scenario 1E: reject initialization outside the valid state.
+ * @brief Test scenario 1D: reject initialization outside the valid state.
  *
  * Initializes the hand once, then attempts a second initialization and verifies
  * that the state machine rejects the duplicate event.

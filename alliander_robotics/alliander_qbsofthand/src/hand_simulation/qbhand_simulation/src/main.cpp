@@ -6,7 +6,7 @@
 
 #include "qbhand_simulation/joint_state_simulator.hpp"
 
-int main(int argc, char **argv) {
+int main(int argc, char** argv) {
   rclcpp::init(argc, argv);
   std::shared_ptr<qbhand_simulation::JointStateSimulator> node =
       std::make_shared<qbhand_simulation::JointStateSimulator>();

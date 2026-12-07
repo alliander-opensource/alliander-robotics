@@ -9,34 +9,59 @@
 #include <string>
 #include <vector>
 
+/**
+ * @brief Operational states of the qb SoftHand state machine.
+ */
 enum class HandState {
-  NOT_INITIALIZED,
-  INITIALIZING,
-  IDLE,
-  MOVING,
-  EMERGENCY_STOP
+  NOT_INITIALIZED, /**< The hand has not been initialized. */
+  INITIALIZING,    /**< Initialization of the hand is in progress. */
+  IDLE,            /**< The hand is initialized and waiting for commands. */
+  MOVING,          /**< The hand is executing a motion command. */
+  EMERGENCY_STOP   /**< The hand is in emergency-stop state. */
 };
 
+/**
+ * @brief Commands and events accepted or requested by the HLD client/server.
+ */
 enum class Event {
-  EXIT,
-  INIT_QBSOFTHAND,
-  SET_CLOSURE,
-  SET_QUEUE,
-  IS_INITIALIZED,
-  IS_HOLDING,
-  GET_POSITION,
-  GET_CURRENT,
-  GET_VELOCITY,
-  STOP,
-  UNKNOWN
+  EXIT,            /**< Exit the interactive client. */
+  INIT_QBSOFTHAND, /**< Initialize the qb SoftHand. */
+  SET_CLOSURE,     /**< Set closure position, velocity, and current. */
+  SET_QUEUE,       /**< Enable or disable command queueing. */
+  IS_INITIALIZED,  /**< Query initialization status. */
+  IS_HOLDING,      /**< Query whether the hand is holding an object. */
+  GET_POSITION,    /**< Query the current hand position. */
+  GET_CURRENT,     /**< Query the current motor current. */
+  GET_VELOCITY,    /**< Query the current motor velocity. */
+  STOP,            /**< Execute an emergency stop. */
+  UNKNOWN          /**< Unrecognized command or event. */
 };
 
+/**
+ * @brief Tracks hand state and validates commands for the HLD client and
+ * server.
+ * The state machine defines which events are valid in each operational state
+ * and provides command parsing and user-facing command descriptions.
+ */
 class HandStateMachine {
  public:
+  /**
+   * @brief Get the current hand state.
+   * @return HandState Current operational state.
+   */
   HandState get_state() const { return state; };
 
+  /**
+   * @brief Update the current hand state.
+   * @param new_state New operational state to store.
+   */
   void update_state(HandState new_state) { state = new_state; };
 
+  /**
+   * @brief Determine whether an event is valid in the current state.
+   * @param event Event to validate.
+   * @return true If the event is allowed in the current state; false otherwise.
+   */
   bool validate_event(const Event& event) const {
     switch (state) {
       case HandState::NOT_INITIALIZED:
@@ -66,6 +91,12 @@ class HandStateMachine {
     }
   }
 
+  /**
+   * @brief Get the accepted parameter counts for a command event.
+   * @param event Command event to inspect.
+   * @return std::vector<int8_t> Accepted parameter counts; {-1} for unknown
+   * events.
+   */
   static std::vector<int8_t> get_expected_parameter_count(const Event& event) {
     switch (event) {
       case Event::EXIT:
@@ -94,6 +125,11 @@ class HandStateMachine {
     }
   }
 
+  /**
+   * @brief Convert an interactive command word to an event.
+   * @param command_string Command word entered by the user.
+   * @return Event Matching event, or Event::UNKNOWN for an unrecognized word.
+   */
   static Event parse_command(const std::string& command_string) {
     if (command_string == "exit") {
       return Event::EXIT;
@@ -119,6 +155,10 @@ class HandStateMachine {
     return Event::UNKNOWN;
   };
 
+  /**
+   * @brief Get a human-readable description of the current hand state.
+   * @return std::string State name suitable for console output.
+   */
   std::string get_state_string() {
     switch (state) {
       case HandState::NOT_INITIALIZED:
@@ -136,6 +176,11 @@ class HandStateMachine {
     }
   };
 
+  /**
+   * @brief Convert an event to its interactive command name.
+   * @param event Event to convert.
+   * @return std::string User-facing command name.
+   */
   static std::string event_to_string(const Event& event) {
     switch (event) {
       case Event::EXIT:
@@ -163,6 +208,11 @@ class HandStateMachine {
     }
   };
 
+  /**
+   * @brief Get a description of an event for interactive client output.
+   * @param event Event to describe.
+   * @return std::string Short description of the event or command.
+   */
   static std::string get_event_info(const Event& event) {
     switch (event) {
       case Event::EXIT:
@@ -190,6 +240,11 @@ class HandStateMachine {
     }
   };
 
+  /**
+   * @brief Build a formatted list of all available interactive commands.
+   * @return std::string Command names and descriptions separated for console
+   * output.
+   */
   std::string get_all_events_info() const {
     const Event events[] = {Event::EXIT,           Event::INIT_QBSOFTHAND,
                             Event::SET_CLOSURE,    Event::SET_QUEUE,
@@ -209,6 +264,7 @@ class HandStateMachine {
   };
 
  private:
+  /** @brief Current operational state of the qb SoftHand. */
   HandState state = HandState::NOT_INITIALIZED;
 };
 
