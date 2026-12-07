@@ -145,7 +145,12 @@ class LLDQBSoftHand : public IQBSoftHandIndustry {
    */
   int8_t send_move_command(double position, double velocity, double current);
 
+  /** @brief Queued closure commands containing position, velocity, and
+   * current.*/
   std::queue<std::tuple<double, double, double>> command_queue_;
+  /** @brief Worker thread that sends queued commands while stable-grasp waiting
+   * is enabled. */
   std::thread queue_thread_;
+  /** @brief Underlying UDP or serial qb SoftHand Industry API instance. */
   qbsofthand_industry_api::qbSoftHandIndustryAPI robot_hand_;
 };

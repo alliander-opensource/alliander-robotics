@@ -42,7 +42,7 @@ endif ()
 find_path(QB_API_INCLUDE_DIR qbsofthand_industry_api.h
         HINTS ${QBDEVICE_API_DIR} PATH_SUFFIXES include NO_DEFAULT_PATH)
 if (NOT QB_API_INCLUDE_DIR)
-    message(FATAL_ERROR "qbsofthand_industry_api.h niet gevonden in '${QBDEVICE_API_DIR}/include'.")
+    message(FATAL_ERROR "qbsofthand_industry_api.h not found in '${QBDEVICE_API_DIR}/include'.")
 endif ()
 include_directories(${QB_API_INCLUDE_DIR})
 
