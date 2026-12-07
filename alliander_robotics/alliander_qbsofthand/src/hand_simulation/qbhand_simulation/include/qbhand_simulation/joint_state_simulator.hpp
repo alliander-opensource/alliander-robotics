@@ -41,7 +41,7 @@ class JointStateSimulator final : public rclcpp::Node {
    * missing.
    */
   explicit JointStateSimulator(
-      const rclcpp::NodeOptions &options = rclcpp::NodeOptions());
+      const rclcpp::NodeOptions& options = rclcpp::NodeOptions());
 
  private:
   /**
@@ -95,7 +95,7 @@ class JointStateSimulator final : public rclcpp::Node {
    * @param joint URDF joint to inspect.
    * @return True for revolute, continuous, or prismatic joints.
    */
-  static bool is_movable(const urdf::Joint &joint);
+  static bool is_movable(const urdf::Joint& joint);
 
   /**
    * @brief Loads movable joints and effective limits from an expanded URDF.
@@ -104,7 +104,7 @@ class JointStateSimulator final : public rclcpp::Node {
    * joint limits are invalid.
    * @throws std::out_of_range If a mimic joint refers to a missing root joint.
    */
-  void load_urdf(const std::string &path);
+  void load_urdf(const std::string& path);
 
   /**
    * @brief Resolves a joint to its independent root and affine mapping.
@@ -113,7 +113,7 @@ class JointStateSimulator final : public rclcpp::Node {
    * @throws std::runtime_error If a mimic cycle or missing mimic parent exists.
    * @throws std::out_of_range If @p name is not a known movable joint.
    */
-  Affine affine_for(const std::string &name);
+  Affine affine_for(const std::string& name);
 
   /**
    * @brief Estimates motion duration for a target joint position.
@@ -202,10 +202,10 @@ class JointStateSimulator final : public rclcpp::Node {
    * @throws std::out_of_range If the joint or a required root state is missing.
    */
   std::pair<double, double> evaluate_joint(
-      const std::string &name,
-      const std::map<std::string, double> &root_positions,
-      const std::map<std::string, double> &root_velocities,
-      std::map<std::string, std::pair<double, double>> &cache) const;
+      const std::string& name,
+      const std::map<std::string, double>& root_positions,
+      const std::map<std::string, double>& root_velocities,
+      std::map<std::string, std::pair<double, double>>& cache) const;
 
   /**
    * @brief Advances active motions and publishes the resulting joint states.

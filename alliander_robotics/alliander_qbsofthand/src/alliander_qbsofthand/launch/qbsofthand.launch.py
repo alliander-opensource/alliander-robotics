@@ -22,9 +22,7 @@ def launch_setup(context: LaunchContext) -> list:
     else:
         hand_config = QBSoftHand("qbsofthand", simulation=False)
 
-    xacro_path = get_file_path(
-        "qbhand_description", ["urdf"], "qbhand.urdf.xacro"
-    )
+    xacro_path = get_file_path("qbhand_description", ["urdf"], "qbhand.urdf.xacro")
     robot_description = get_robot_description(
         xacro_path, {"namespace": hand_config.namespace}
     )

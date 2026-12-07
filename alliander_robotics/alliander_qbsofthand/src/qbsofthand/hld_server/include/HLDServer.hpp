@@ -51,13 +51,13 @@ class HLDServer : public rclcpp::Node {
    *
    * @param other The HLDServer instance to copy (not used).
    */
-  HLDServer(const HLDServer &) = delete;
+  HLDServer(const HLDServer&) = delete;
 
   /**
    * @brief Deleted assignment operator to prevent assignment of HLDServer
    * instances.
    */
-  HLDServer &operator=(const HLDServer &) = delete;
+  HLDServer& operator=(const HLDServer&) = delete;
 
   /**
    * @brief Initializes qbSoftHand based on 'init' command from client.
@@ -67,10 +67,10 @@ class HLDServer : public rclcpp::Node {
    * @param response Response indicating initialization success and status.
    */
   void init_qbsofthand_callback(
-      const std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Request>
-          &request,
-      const std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Response>
-          &response);
+      const std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Request>&
+          request,
+      const std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Response>&
+          response);
 
   /**
    * @brief Set the closure parameter of the qbSoftHand based on 'setClosure'
@@ -80,9 +80,9 @@ class HLDServer : public rclcpp::Node {
    * @param response Response indicating whether the closure command succeeded.
    */
   void set_closure_callback(
-      const std::shared_ptr<hld_interfaces::srv::SetClosure::Request> &request,
-      const std::shared_ptr<hld_interfaces::srv::SetClosure::Response>
-          &response);
+      const std::shared_ptr<hld_interfaces::srv::SetClosure::Request>& request,
+      const std::shared_ptr<hld_interfaces::srv::SetClosure::Response>&
+          response);
 
   /**
    * @brief Set the queue parameter of the qbSoftHand based on 'setQueue'
@@ -92,8 +92,8 @@ class HLDServer : public rclcpp::Node {
    * @param response Response indicating whether queueing was configured.
    */
   void set_queue_callback(
-      const std::shared_ptr<hld_interfaces::srv::SetQueue::Request> &request,
-      const std::shared_ptr<hld_interfaces::srv::SetQueue::Response> &response)
+      const std::shared_ptr<hld_interfaces::srv::SetQueue::Request>& request,
+      const std::shared_ptr<hld_interfaces::srv::SetQueue::Response>& response)
       const;
 
   /**
@@ -104,10 +104,10 @@ class HLDServer : public rclcpp::Node {
    * @param response Response containing the initialization status and message.
    */
   void is_initialized_callback(
-      const std::shared_ptr<hld_interfaces::srv::IsInitialized::Request>
-          &request,
-      const std::shared_ptr<hld_interfaces::srv::IsInitialized::Response>
-          &response) const;
+      const std::shared_ptr<hld_interfaces::srv::IsInitialized::Request>&
+          request,
+      const std::shared_ptr<hld_interfaces::srv::IsInitialized::Response>&
+          response) const;
 
   /**
    * @brief Get the position paramter of the qbSoftHand based on 'getPosition'
@@ -117,9 +117,9 @@ class HLDServer : public rclcpp::Node {
    * @param response Response containing the hand position and status.
    */
   void get_position_callback(
-      const std::shared_ptr<hld_interfaces::srv::GetPosition::Request> &request,
-      const std::shared_ptr<hld_interfaces::srv::GetPosition::Response>
-          &response) const;
+      const std::shared_ptr<hld_interfaces::srv::GetPosition::Request>& request,
+      const std::shared_ptr<hld_interfaces::srv::GetPosition::Response>&
+          response) const;
 
   /**
    * @brief Get the current parameter of the qbSoftHand based on 'getCurrent'
@@ -129,9 +129,9 @@ class HLDServer : public rclcpp::Node {
    * @param response Response containing the motor current and status.
    */
   void get_current_callback(
-      const std::shared_ptr<hld_interfaces::srv::GetCurrent::Request> &request,
-      const std::shared_ptr<hld_interfaces::srv::GetCurrent::Response>
-          &response) const;
+      const std::shared_ptr<hld_interfaces::srv::GetCurrent::Request>& request,
+      const std::shared_ptr<hld_interfaces::srv::GetCurrent::Response>&
+          response) const;
 
   /**
    * @brief Get the velocity parameter of the qbSoftHand based on 'getVelocity'
@@ -141,9 +141,9 @@ class HLDServer : public rclcpp::Node {
    * @param response Response containing the motor velocity and status.
    */
   void get_velocity_callback(
-      const std::shared_ptr<hld_interfaces::srv::GetVelocity::Request> &request,
-      const std::shared_ptr<hld_interfaces::srv::GetVelocity::Response>
-          &response) const;
+      const std::shared_ptr<hld_interfaces::srv::GetVelocity::Request>& request,
+      const std::shared_ptr<hld_interfaces::srv::GetVelocity::Response>&
+          response) const;
 
   /**
    * @brief Emergency stop the qbSoftHand based on 'emergencyStop' command from
@@ -153,10 +153,10 @@ class HLDServer : public rclcpp::Node {
    * @param response Response indicating whether the stop operation succeeded.
    */
   void emergency_stop_callback(
-      const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Request>
-          &request,
-      const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Response>
-          &response);
+      const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Request>&
+          request,
+      const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Response>&
+          response);
 
   /**
    * @brief Checks if the qbSoftHand is currently holding an object based on
@@ -165,8 +165,8 @@ class HLDServer : public rclcpp::Node {
    * @param response Response containing whether an object is being held.
    */
   void is_holding_callback(
-      const std::shared_ptr<hld_interfaces::srv::IsHolding::Request> &,
-      const std::shared_ptr<hld_interfaces::srv::IsHolding::Response> &response)
+      const std::shared_ptr<hld_interfaces::srv::IsHolding::Request>&,
+      const std::shared_ptr<hld_interfaces::srv::IsHolding::Response>& response)
       const;
 
  private:
