@@ -2,6 +2,7 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
+import Card from "@mui/material/Card";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Radio from "@mui/material/Radio";
@@ -30,7 +31,7 @@ export const DevicePanel = ({
   };
 
   return (
-    <div className="panelRow">
+    <Card className="panelRow">
       <div className="sectionTitle">Device</div>
       <FormControl>
         <RadioGroup
@@ -48,6 +49,6 @@ export const DevicePanel = ({
           ))}
         </RadioGroup>
       </FormControl>
-    </div>
+    </Card>
   );
 };

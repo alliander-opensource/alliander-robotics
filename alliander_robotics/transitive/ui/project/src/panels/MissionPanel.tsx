@@ -7,12 +7,12 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PlayCircleFilledIcon from "@mui/icons-material/PlayCircleFilled";
 import StopIcon from "@mui/icons-material/Stop";
 import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
 import Stack from "@mui/material/Stack";
 import { useRos } from "../capabilities/RosTool";
 import type { TriggerResponse } from "../missionHelpers";
 import { toGeoPath } from "../missionHelpers";
 import type { Ros } from "../ros/ros";
-import type { Status } from "../status";
 import type { useWaypoints } from "../waypoint/useWaypoints";
 import type { Waypoint } from "../waypoint/waypoints";
 import "./panels.css";
@@ -59,7 +59,7 @@ export function MissionPanel({
   };
 
   return (
-    <div className="panelRow">
+    <Card className="panelRow">
       <div className="sectionTitle">Mission</div>
       <Stack direction="row" spacing={1}>
         <Button
@@ -86,6 +86,6 @@ export function MissionPanel({
           <StopIcon />
         </Button>
       </Stack>
-    </div>
+    </Card>
   );
 }

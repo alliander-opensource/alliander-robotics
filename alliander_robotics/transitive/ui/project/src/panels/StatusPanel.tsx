@@ -2,6 +2,7 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
+import Card from "@mui/material/Card";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
@@ -11,7 +12,7 @@ import "./panels.css";
 
 export function StatusPanel({ ros }: Readonly<{ ros: Ros }>) {
   return (
-    <div className="panelRow">
+    <Card className="panelRow">
       <div className="sectionTitle">Status</div>
       <Table>
         <TableBody sx={{ "& .MuiTableCell-root": { py: 0.25 } }}>
@@ -35,6 +36,6 @@ export function StatusPanel({ ros }: Readonly<{ ros: Ros }>) {
           </TableRow>
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }
