@@ -46,29 +46,6 @@ if (NOT QB_API_INCLUDE_DIR)
 endif ()
 include_directories(${QB_API_INCLUDE_DIR})
 
-if (NOT DEFINED QBDEVICE_API_DIR)
-    set(QBDEVICE_API_DIR "$ENV{QBDEVICE_API_DIR}")
-endif ()
-
-find_library(QB_SERIAL_LIB NAMES Serial libSerial
-        HINTS ${QBDEVICE_API_DIR} PATH_SUFFIXES lib NO_DEFAULT_PATH)
-find_library(QB_DRIVER_LIB NAMES qbrobotics_driver_IN
-        HINTS ${QBDEVICE_API_DIR} PATH_SUFFIXES lib NO_DEFAULT_PATH)
-
-if (NOT QB_SERIAL_LIB OR NOT QB_DRIVER_LIB)
-    message(FATAL_ERROR
-            "qbrobotics libs not found in '${QBDEVICE_API_DIR}'. "
-            "Set QBDEVICE_API_DIR to the folder with the build qbdevice-api libs.")
-endif ()
-
-# Header van de industry-API (ook uit qbshin-ros)
-find_path(QB_API_INCLUDE_DIR qbsofthand_industry_api.h
-        HINTS ${QBDEVICE_API_DIR} PATH_SUFFIXES include NO_DEFAULT_PATH)
-if (NOT QB_API_INCLUDE_DIR)
-    message(FATAL_ERROR "qbsofthand_industry_api.h not found in '${QBDEVICE_API_DIR}/include'.")
-endif ()
-include_directories(${QB_API_INCLUDE_DIR})
-
 add_library(qb_serial STATIC IMPORTED)
 add_library(qb_driver STATIC IMPORTED)
 set_target_properties(qb_serial PROPERTIES IMPORTED_LOCATION ${QB_SERIAL_LIB})

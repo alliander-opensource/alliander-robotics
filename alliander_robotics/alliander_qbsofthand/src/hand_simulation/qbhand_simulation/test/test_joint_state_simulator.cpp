@@ -391,4 +391,3 @@ TEST_F(JointStateSimulatorTest, PublishesControlAndMimicJointPositions) {
   EXPECT_NEAR(last_joint_state_.position[finger_index],
               2.0 * last_joint_state_.position[control_index], 1e-9);
 }
-} // namespace qbhand_simulation
