@@ -30,7 +30,7 @@ export function StatusPanel({ ros }: Readonly<{ ros: Ros }>) {
           <TableRow>
             <TableCell>Heading:</TableCell>
             <TableCell>
-              {String(ros.subscriptions.heading?.toFixed(0))}
+              {`${String(ros.subscriptions.heading?.toFixed(0))}°`}
             </TableCell>
           </TableRow>
         </TableBody>

@@ -31,7 +31,7 @@ export class Waypoint {
   }
   rot_str(): string {
     const deg = this.rot_deg();
-    return deg !== null ? String(Math.floor(deg)).padStart(3, "0") : "";
+    return deg !== null ? `${String(Math.floor(deg)).padStart(3, "0")}°` : "";
   }
 }
 
