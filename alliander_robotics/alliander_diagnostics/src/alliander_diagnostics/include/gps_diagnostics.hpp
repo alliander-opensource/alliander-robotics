@@ -26,18 +26,10 @@ class GpsDiagnostics : public Diagnostics<sensor_msgs::msg::NavSatFix> {
    */
   GpsDiagnostics(rclcpp::Node::SharedPtr node, const DiagnosticsConfig& config);
 
+ protected:
+  void processMessage(const sensor_msgs::msg::NavSatFix& msg) override;
+
  private:
-  /// The ROS2 node
-  rclcpp::Node::SharedPtr node_;
-
-  /// Subsciber for the GPS topic
-  rclcpp::Subscription<sensor_msgs::msg::NavSatFix>::SharedPtr sub_gps;
-
-  /// Indication of whether a GPS message is received (true) or not (false)
-  bool gps_msg_received = false;
-
-  /// Header time in seconds from latest received GPS data
-  rclcpp::Time latest_msg_time;
   /// Covariance value from latest received GPS data
   double latest_covariance = 0.0;
   /// Fix status from latest received GPS data
@@ -49,12 +41,6 @@ class GpsDiagnostics : public Diagnostics<sensor_msgs::msg::NavSatFix> {
   double gps_covariance_error_val = 10.0;
   /// The stale threshold of the GPS covariance value
   double gps_covariance_stale_val = 100.0;
-
-  /**
-   * @brief Monitor the GPS topic and save the data received.
-   * @param msg GPS fix message.
-   */
-  void callback(const sensor_msgs::msg::NavSatFix::SharedPtr msg);
 
   /**
    * @brief Evaluate the monitored data and update the diagnostic status.
