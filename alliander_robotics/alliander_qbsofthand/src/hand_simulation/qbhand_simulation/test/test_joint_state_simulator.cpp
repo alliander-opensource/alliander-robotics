@@ -31,12 +31,26 @@ using qbhand_simulation::JointStateSimulator;
 using SetClosure = qbhand_interfaces::srv::SetClosure;
 using GetStatistics = qbhand_interfaces::srv::GetStatistics;
 
+/**
+ * @brief Integration-test fixture for the joint-state simulator.
+ *
+ * Creates an isolated URDF, ROS 2 simulator and client nodes, service clients,
+ * a joint-state subscription, and an executor for each test.
+ */
 class JointStateSimulatorTest : public ::testing::Test {
  protected:
+  /** @brief Initialize the process-wide ROS 2 client library. */
   static void SetUpTestSuite() { rclcpp::init(0, nullptr); }
 
+  /** @brief Shut down the process-wide ROS 2 client library. */
   static void TearDownTestSuite() { rclcpp::shutdown(); }
 
+  /**
+   * @brief Create the isolated URDF and all ROS 2 test objects.
+   *
+   * Configures unique service and topic names, starts the executor thread, and
+   * waits for the simulator services to become available.
+   */
   void SetUp() override {
     const uint64_t test_id = next_test_id_++;
     const std::string suffix = std::to_string(test_id);
@@ -91,6 +105,8 @@ class JointStateSimulatorTest : public ::testing::Test {
     ASSERT_TRUE(stop_client_->wait_for_service(std::chrono::seconds(2)));
   }
 
+  /** @brief Stop the executor, release ROS 2 objects, and remove the test
+   * URDF. */
   void TearDown() override {
     if (executor_) {
       executor_->cancel();
@@ -109,6 +125,14 @@ class JointStateSimulatorTest : public ::testing::Test {
     std::filesystem::remove(urdf_path_, error);
   }
 
+  /**
+   * @brief Send a closure-position request to the simulator.
+   * @param position Hardware closure position in percent.
+   * @param speed Closure speed in percent.
+   * @param max_current_ma Requested maximum motor current in milliamperes.
+   * @return SetClosure::Response::SharedPtr Service response, or nullptr if the
+   * call times out.
+   */
   std::shared_ptr<SetClosure::Response> send_position(
       double position, double speed = 100.0, uint32_t max_current_ma = 300) {
     auto request = std::make_shared<SetClosure::Request>();
@@ -122,6 +146,11 @@ class JointStateSimulatorTest : public ::testing::Test {
     return future.get();
   }
 
+  /**
+   * @brief Request live simulator statistics.
+   * @return GetStatistics::Response::SharedPtr Statistics response, or nullptr
+   * if the call times out.
+   */
   std::shared_ptr<GetStatistics::Response> get_statistics() {
     auto request = std::make_shared<GetStatistics::Request>();
     auto future = statistics_client_->async_send_request(request);
@@ -131,6 +160,10 @@ class JointStateSimulatorTest : public ::testing::Test {
     return future.get();
   }
 
+  /**
+   * @brief Send an emergency-stop request to the simulator.
+   * @return true If the service call succeeds; false if it times out.
+   */
   bool send_stop() {
     auto request = std::make_shared<std_srvs::srv::Empty::Request>();
     auto future = stop_client_->async_send_request(request);
@@ -141,6 +174,12 @@ class JointStateSimulatorTest : public ::testing::Test {
     return true;
   }
 
+  /**
+   * @brief Write the isolated test URDF to the temporary fixture path.
+   *
+   * The URDF contains an independent synergy joint and a finger mimic joint
+   * with a multiplier of two.
+   */
   void write_test_urdf() {
     std::ofstream urdf_file(urdf_path_);
     urdf_file << R"(
@@ -161,27 +200,52 @@ class JointStateSimulatorTest : public ::testing::Test {
 )";
   }
 
+  /** @brief Atomic counter used to create unique paths, nodes, services, and
+   * topics. */
   inline static std::atomic<uint64_t> next_test_id_{0};
+  /** @brief Path to the temporary URDF used by this test instance. */
   std::filesystem::path urdf_path_;
+  /** @brief Unique closure-service name for this test instance. */
   std::string set_closure_service_;
+  /** @brief Unique statistics-service name for this test instance. */
   std::string statistics_service_;
+  /** @brief Unique stop-service name for this test instance. */
   std::string stop_service_;
+  /** @brief Unique joint-state topic name for this test instance. */
   std::string joint_states_topic_;
+  /** @brief Simulator node under test. */
   std::shared_ptr<JointStateSimulator> simulator_;
+  /** @brief Client node hosting service and topic subscriptions. */
   std::shared_ptr<rclcpp::Node> client_node_;
+  /** @brief Client for closure-position requests. */
   rclcpp::Client<SetClosure>::SharedPtr set_closure_client_;
+  /** @brief Client for live statistics requests. */
   rclcpp::Client<GetStatistics>::SharedPtr statistics_client_;
+  /** @brief Client for emergency-stop requests. */
   rclcpp::Client<std_srvs::srv::Empty>::SharedPtr stop_client_;
+  /** @brief Subscription receiving published joint states. */
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr
       joint_state_subscription_;
+  /** @brief Executor that processes simulator and client callbacks. */
   std::shared_ptr<rclcpp::executors::SingleThreadedExecutor> executor_;
+  /** @brief Worker thread in which the executor spins. */
   std::thread executor_thread_;
+  /** @brief Synchronizes access to the latest joint-state message. */
   std::mutex joint_state_mutex_;
+  /** @brief Wake-up mechanism for joint-state publication tests. */
   std::condition_variable joint_state_condition_;
+  /** @brief Most recently received joint-state message. */
   sensor_msgs::msg::JointState last_joint_state_;
+  /** @brief Whether at least one joint-state message has been received. */
   bool joint_state_received_{false};
 };
 
+/**
+ * @brief Verify that construction rejects an empty URDF path.
+ *
+ * The simulator must throw std::runtime_error instead of starting without a
+ * required expanded-URDF file.
+ */
 TEST_F(JointStateSimulatorTest, ConstructorRejectsMissingUrdf) {
   rclcpp::NodeOptions options;
   options.parameter_overrides(
@@ -190,6 +254,12 @@ TEST_F(JointStateSimulatorTest, ConstructorRejectsMissingUrdf) {
                std::runtime_error);
 }
 
+/**
+ * @brief Verify that invalid closure, speed, and current values are rejected.
+ *
+ * Tests negative and excessive positions, nonfinite values, out-of-range
+ * speeds, invalid current limits, and a limit above the configured ceiling.
+ */
 TEST_F(JointStateSimulatorTest, RejectsInvalidSetClosureRequests) {
   const double nan = std::numeric_limits<double>::quiet_NaN();
   const double infinity = std::numeric_limits<double>::infinity();
@@ -208,6 +278,12 @@ TEST_F(JointStateSimulatorTest, RejectsInvalidSetClosureRequests) {
   }
 }
 
+/**
+ * @brief Verify acceptance and duration estimates for valid position commands.
+ *
+ * Checks a fully open command and a fully closed command at the configured
+ * full-stroke duration.
+ */
 TEST_F(JointStateSimulatorTest, AcceptsValidPositionCommand) {
   const auto open_response = send_position(0.0, 12.5, 250);
 
@@ -224,6 +300,12 @@ TEST_F(JointStateSimulatorTest, AcceptsValidPositionCommand) {
   EXPECT_NEAR(response->estimated_duration_sec, 1.1, 0.11);
 }
 
+/**
+ * @brief Verify live closure statistics and motion velocity.
+ *
+ * Checks the idle state, then closing and opening motions for valid position,
+ * voltage, current, and nonnegative velocity values.
+ */
 TEST_F(JointStateSimulatorTest, ReportsLiveClosureAndNonnegativeSpeed) {
   const auto idle_response = get_statistics();
   ASSERT_NE(idle_response, nullptr);
@@ -254,6 +336,12 @@ TEST_F(JointStateSimulatorTest, ReportsLiveClosureAndNonnegativeSpeed) {
   EXPECT_GT(opening_response->velocity, 0.0);
 }
 
+/**
+ * @brief Verify that stop clears an active motion.
+ *
+ * Starts a closing motion, requests a stop, and confirms that velocity becomes
+ * zero and position remains unchanged afterward.
+ */
 TEST_F(JointStateSimulatorTest, StopClearsActiveMotion) {
   ASSERT_NE(send_position(100.0), nullptr);
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -275,6 +363,12 @@ TEST_F(JointStateSimulatorTest, StopClearsActiveMotion) {
   EXPECT_NEAR(still_stopped_response->position, stopped_position, 1e-9);
 }
 
+/**
+ * @brief Verify control and mimic-joint positions in published joint states.
+ *
+ * Waits for a joint-state message and confirms that finger_joint position is
+ * twice qbhand_synergy_joint position.
+ */
 TEST_F(JointStateSimulatorTest, PublishesControlAndMimicJointPositions) {
   std::unique_lock<std::mutex> lock(joint_state_mutex_);
   ASSERT_TRUE(joint_state_condition_.wait_for(
