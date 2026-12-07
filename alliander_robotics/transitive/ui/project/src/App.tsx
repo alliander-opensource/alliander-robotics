@@ -9,6 +9,7 @@ import { MapComponent } from "./map/Map";
 import type { Device } from "./missionHelpers";
 import { ControlPanel } from "./panels/ControlPanel";
 import { DevicePanel } from "./panels/DevicePanel";
+import { DockPanel } from "./panels/DockPanel";
 import { MissionPanel } from "./panels/MissionPanel";
 import { StatusPanel } from "./panels/StatusPanel";
 import { WaypointPanel } from "./panels/WaypointPanel";
@@ -21,13 +22,14 @@ const DEFAULT_DEVICE: Device = "simulation";
 
 function App() {
   const [device, setDevice] = useState<Device>(DEFAULT_DEVICE);
-  const [status] = useState<Status>(() => new Status());
   const namespace = device === "lynx" ? "lynx" : "panther";
+
+  const status = Status();
   const ros = createRos(namespace);
   const wp = useWaypoints(ros, status);
 
   // UI Components:
-  const map = <MapComponent ros={ros} wp={wp} />;
+  const map = <MapComponent status={status} ros={ros} wp={wp} />;
 
   // Panels:
   const devicePanel = <DevicePanel device={device} setDevice={setDevice} />;
@@ -35,7 +37,8 @@ function App() {
   const statusPanel = <StatusPanel ros={ros} />;
   const controlPanel = <ControlPanel ros={ros} />;
   const missionPanel = <MissionPanel ros={ros} wp={wp} status={status} />;
-  const waypointPanel = <WaypointPanel wp={wp} />;
+  const waypointPanel = <WaypointPanel status={status} wp={wp} />;
+  const dockPanel = <DockPanel status={status} />;
 
   // Sections:
   const mapSection = <div className="mapSection">{map}</div>;
@@ -47,6 +50,7 @@ function App() {
       {controlPanel}
       {missionPanel}
       {waypointPanel}
+      {dockPanel}
     </div>
   );
 

@@ -9,6 +9,7 @@ import SaveIcon from "@mui/icons-material/Save";
 import SouthIcon from "@mui/icons-material/South";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import TableBody from "@mui/material/TableBody";
@@ -18,10 +19,14 @@ import type { ChangeEvent } from "react";
 import { useRef } from "react";
 import ButtonGroup from "react-bootstrap/esm/ButtonGroup";
 import Table from "react-bootstrap/esm/Table";
+import type { StatusInterface } from "../status";
 import type { UseWaypoints } from "../waypoint/useWaypoints";
 import "./panels.css";
 
-export function WaypointPanel({ wp }: Readonly<{ wp: UseWaypoints }>) {
+export function WaypointPanel({
+  status,
+  wp,
+}: Readonly<{ status: StatusInterface; wp: UseWaypoints }>) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isEmpty = wp.waypoints.length === 0;
 
@@ -33,8 +38,17 @@ export function WaypointPanel({ wp }: Readonly<{ wp: UseWaypoints }>) {
     e.target.value = "";
   };
 
+  const handle_click = () => {
+    status.setPanel("waypoints");
+  };
+
+  const classes = ["panelRow"];
+  if (status.panel === "waypoints") {
+    classes.push("selected");
+  }
+
   return (
-    <div className="panelRow">
+    <Card className={classes.join(" ")} onClick={handle_click}>
       <div>
         <div className="sectionTitle">Waypoints</div>
         <Stack direction="row" spacing={1}>
@@ -111,6 +125,6 @@ export function WaypointPanel({ wp }: Readonly<{ wp: UseWaypoints }>) {
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }
