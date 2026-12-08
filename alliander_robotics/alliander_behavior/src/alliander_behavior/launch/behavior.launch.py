@@ -14,6 +14,7 @@ from launch.actions import OpaqueFunction
 from launch_ros.actions import Node, SetParameter
 
 platform_arg = LaunchArgument("platform_config", "")
+platform_list_arg = LaunchArgument("platform_list", "")
 
 
 def camel_to_snake(text: str) -> str:
@@ -44,6 +45,17 @@ def launch_setup(context: LaunchContext) -> list:
         )
         return []
     vehicle_config = Vehicle.from_str(platform_arg.string_value(context))
+
+    # Get all diagnostics topics
+    print(f"Vehicle config: {vehicle_config}, childs: {vehicle_config.childs}")
+    diagnostics = [
+        config.name or config.msg_type
+        for platform in [vehicle_config, *vehicle_config.childs]
+        for config in platform.diagnostic_configs
+        if config.topic
+    ]
+    print(diagnostics)
+
     bt_config = vehicle_config.bt_config
 
     params_filename = f"{camel_to_snake(bt_config.tree)}.yaml"
@@ -57,6 +69,7 @@ def launch_setup(context: LaunchContext) -> list:
             params_file,
             {
                 "tree_name": bt_config.tree,
+                "diagnostics.monitored_names": diagnostics,
                 "behavior_trees": [
                     "alliander_behavior/behavior_trees",
                     "alliander_behavior/behavior_trees/subtrees",
