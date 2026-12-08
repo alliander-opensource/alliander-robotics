@@ -44,6 +44,8 @@ def link(
     child.connects_to = (
         parent_link if parent_link else parent_platform.default_link_to_child()
     )
+    child.diagnostic_configs = child_platform.diagnostic_configs
+
     parent_platform.childs.append(child)
 
 
@@ -97,13 +99,14 @@ class Child(Config):
         namespace (str): namespace of the child platform.
         link (str): link name of the child platform that connects to the parent.
         connects_to (str): parent platform to connect to.
-
+        diagnostic_config (list[DiagnosticConfig]): config for diagnostics topics.
     """
 
     platform_type: str = ""
     namespace: str = ""
     link: str = ""
     connects_to: str = ""
+    diagnostic_configs: list[DiagnosticConfig] = field(default_factory=list)
 
 
 @dataclass
@@ -470,6 +473,7 @@ class Camera(Platform):
     simulate_high_resolution: bool = False
     diagnostic_config: DiagnosticConfig = field(
         default_factory=lambda: DiagnosticConfig(
+            name="camera",
             msg_type="compressed_image",
             topic="image/color/compressed",
             warning_timeout=1000,
@@ -490,6 +494,7 @@ class ThermalCamera(Platform):
     platform_type: str = "ThermalCamera"
     diagnostic_config: DiagnosticConfig = field(
         default_factory=lambda: DiagnosticConfig(
+            name="thermal_camera",
             msg_type="compressed_image",
             topic="image/thermal/compressed",
             warning_timeout=1000,
@@ -514,6 +519,7 @@ class Lidar(Platform):
     ip_udp_destination: str = "10.15.20.3"
     diagnostic_config: DiagnosticConfig = field(
         default_factory=lambda: DiagnosticConfig(
+            name="lidar",
             msg_type="point_cloud",
             topic="scan/points",
             warning_timeout=500,
@@ -557,6 +563,7 @@ class GPS(Platform):
     ntrip_config: NtripConfig = field(default_factory=NtripConfig)
     diagnostic_config: DiagnosticConfig = field(
         default_factory=lambda: DiagnosticConfig(
+            name="gps",
             msg_type="gps",
             topic="gps/fix",
             warning_timeout=500,
@@ -581,6 +588,7 @@ class IMU(Platform):
 
     diagnostic_config: DiagnosticConfig = field(
         default_factory=lambda: DiagnosticConfig(
+            name="imu",
             msg_type="imu",
             topic="imu/data",
             warning_timeout=200,

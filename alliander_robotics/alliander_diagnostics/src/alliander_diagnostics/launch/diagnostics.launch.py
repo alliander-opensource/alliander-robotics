@@ -38,6 +38,7 @@ def launch_setup(context: LaunchContext) -> list:
                 raise ValueError(f"Duplicate diagnostics module '{module}'.")
 
             parameters["modules"].append(module)
+            parameters[f"{module}.name"] = config.name
             parameters[f"{module}.msg_type"] = config.msg_type
             parameters[f"{module}.hardware_id"] = platform.namespace
             parameters[f"{module}.topic"] = f"/{platform.namespace}/{config.topic}"

@@ -13,6 +13,9 @@ SPDX-License-Identifier: Apache-2.0
       <Repeat num_cycles="-1">
 	<!-- ReactiveFallback: keep Patrolling until one of the earlier childs returns SUCCESS --> 
         <ReactiveFallback>
+	  <!-- Fault state from diagnostics, stop everything -->
+	  <IsDiagnosticsOk/>
+	  
           <SubTree ID="Charge" _autoremap="true"/>
 
           <!-- TODO: do we want a Stop to mean "also stop charging"? -->
