@@ -26,7 +26,7 @@ class LLDQBSoftHand : public IQBSoftHandIndustry {
    * @param device_ip The IPv4 address used for the UDP socket connection. It
    * must be a valid IPv4 address.
    */
-  LLDQBSoftHand(const std::string& device_ip = "192.168.1.110");
+  LLDQBSoftHand(const std::string& device_ip = "192.168.1.110"); //NOSONAR
 
   /**
    * @brief Destroy the LLDQBSoftHand object

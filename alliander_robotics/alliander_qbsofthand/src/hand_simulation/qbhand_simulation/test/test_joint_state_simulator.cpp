@@ -4,9 +4,11 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -15,6 +17,7 @@
 #include <mutex>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <tuple>
 #include <vector>
@@ -54,8 +57,15 @@ class JointStateSimulatorTest : public ::testing::Test {
   void SetUp() override {
     const uint64_t test_id = next_test_id_++;
     const std::string suffix = std::to_string(test_id);
-    urdf_path_ = std::filesystem::temp_directory_path() /
-                 ("qbhand_simulator_test_" + suffix + ".urdf");
+    std::string temp_dir_template = (std::filesystem::temp_directory_path() /
+                                     "qbhand_simulator_test_XXXXXX")
+                                        .string();
+    const char* created_temp_dir = ::mkdtemp(temp_dir_template.data());
+    if (created_temp_dir == nullptr) {
+      throw std::system_error(errno, std::generic_category(), "mkdtemp");
+    }
+    temp_dir_ = created_temp_dir;
+    urdf_path_ = temp_dir_ / "test.urdf";
     write_test_urdf();
 
     const std::string node_suffix = "_" + suffix;
@@ -122,7 +132,7 @@ class JointStateSimulatorTest : public ::testing::Test {
     simulator_.reset();
     executor_.reset();
     std::error_code error;
-    std::filesystem::remove(urdf_path_, error);
+    std::filesystem::remove_all(temp_dir_, error);
   }
 
   /**
@@ -203,6 +213,8 @@ class JointStateSimulatorTest : public ::testing::Test {
   /** @brief Atomic counter used to create unique paths, nodes, services, and
    * topics. */
   inline static std::atomic<uint64_t> next_test_id_{0};
+  /** @brief Private temporary directory containing the test URDF. */
+  std::filesystem::path temp_dir_;
   /** @brief Path to the temporary URDF used by this test instance. */
   std::filesystem::path urdf_path_;
   /** @brief Unique closure-service name for this test instance. */

@@ -25,7 +25,11 @@ Serial& Serial::operator=(Serial const& other) {
 
 Serial::~Serial() {
   if (serial_.is_open()) {
-    serial_.close();
+    try {
+      serial_.close();
+    } catch (const std::exception& e) {
+      std::cerr << "Error closing serial port: " << e.what() << std::endl;
+    }
   }
 }
 

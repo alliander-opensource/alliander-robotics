@@ -53,7 +53,7 @@ COPY --from=builder /root/.bashrc /root/.bashrc
 
 WORKDIR /$WORKDIR/ros
 COPY --from=builder /$WORKDIR/ros /$WORKDIR/ros
-RUN --mount=type=cache,id=apt-cache,target=/var/cache/apt,sharing=locked --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked /$WORKDIR/rosdep_install.sh --exec
+RUN --mount=type=cache,id=apt-cache,target=/var/cache/apt,sharing=locked --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked /"$WORKDIR"/rosdep_install.sh --exec
 
 # Finalize
 WORKDIR /$WORKDIR

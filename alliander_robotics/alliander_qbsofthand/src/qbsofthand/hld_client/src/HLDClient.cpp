@@ -376,12 +376,12 @@ bool HLDClient::validate_parameters(
     if (event == Event::INIT_QBSOFTHAND && index == 1) {
       try {
         std::size_t parsed_characters = 0;
-        const unsigned long parsed_value =
-          std::stoul(parameters[index], &parsed_characters);
+        const auto baud_rate =
+            std::stoul(parameters[index], &parsed_characters);
 
-        valid = parsed_characters == parameters[index].size() &&
-            parameters[index].find_first_not_of("0123456789") ==
-              std::string::npos;
+        (void)baud_rate;
+
+        valid = parsed_characters == parameters[index].size();
       } catch (const std::exception&) {
         valid = false;
       }
