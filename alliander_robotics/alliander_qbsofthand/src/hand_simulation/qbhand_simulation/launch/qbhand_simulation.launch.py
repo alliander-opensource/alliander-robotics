@@ -18,13 +18,15 @@ def generate_launch_description() -> LaunchDescription:
     Raises:
         FileNotFoundError: If the expanded hand URDF does not exist.
     """
-    description_share = Path(get_package_share_directory("qbhand_description"))
+    description_share = Path(
+        get_package_share_directory("alliander_qbhand_description")
+    )
     urdf_path = description_share / "urdf" / "qbhand.urdf"
     rviz_config = description_share / "rviz" / "qbhand.rviz"
 
     if not urdf_path.is_file():
         raise FileNotFoundError(
-            f"Expanded hand URDF not found at {urdf_path}. Build qbhand_description first."
+            f"Expanded hand URDF not found at {urdf_path}. Build alliander_qbhand_description first."
         )
 
     robot_description = urdf_path.read_text(encoding="utf-8")
@@ -39,7 +41,7 @@ def generate_launch_description() -> LaunchDescription:
                 output="screen",
             ),
             Node(
-                package="qbhand_simulation",
+                package="alliander_qbhand_simulation",
                 executable="qbhand_joint_state_simulator",
                 name="qbhand_joint_state_simulator",
                 parameters=[

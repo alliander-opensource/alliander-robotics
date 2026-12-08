@@ -4,6 +4,7 @@
 
 #include "HLDClient.hpp"
 
+#include <cmath>
 #include <sstream>
 #include <typeinfo>
 
@@ -340,52 +341,62 @@ std::vector<std::string> HLDClient::retrieve_parameters() {
 
 bool HLDClient::validate_parameters(
     const Event& event, const std::vector<std::string>& parameters) {
-  std::vector<int8_t> expected_count =
+  const auto expected_count =
       state_machine_.get_expected_parameter_count(event);
-  bool validate_bool = false;
+
+  // Validate parameter count.
   if (std::find(expected_count.begin(), expected_count.end(),
                 parameters.size()) == expected_count.end()) {
-    std::string error_message =
+    const std::string error_message =
         "Invalid number of parameters for command " +
         state_machine_.event_to_string(event) +
         ". Expected: " + std::to_string(expected_count.at(0)) +
         ", Received: " + std::to_string(parameters.size());
+
     info_output(log_level::ERROR, event, error_message);
-    return validate_bool;
+    return false;
   }
-  int8_t index = 0;
-  for (const auto& param : parameters) {
-    std::istringstream iss(param);
+
+  for (std::size_t index = 0; index < parameters.size(); ++index) {
+    bool valid = true;
+
     if (event == Event::SET_CLOSURE) {
       try {
-        double d;
-        validate_bool = (iss >> d) && iss.eof();
-      } catch (const std::invalid_argument&) {
-        std::string error_message =
-            "Invalid parameter type for command " +
-            state_machine_.event_to_string(event) +
-            ". Expected a numeric value, but received: " + param;
-        info_output(log_level::ERROR, event, error_message);
-        return validate_bool;
+        std::size_t parsed_characters = 0;
+        const double parsed_value =
+            std::stod(parameters[index], &parsed_characters);
+
+        valid = parsed_characters == parameters[index].size() &&
+                std::isfinite(parsed_value);
+      } catch (const std::exception&) {
+        valid = false;
       }
     }
-    if (event == Event::INIT_QBSOFTHAND) {
-      if (index == 1) {
-        try {
-          double d;
-          validate_bool = (iss >> d) && iss.eof();
-        } catch (const std::invalid_argument&) {
-          std::string error_message =
-              "Invalid parameter type for command " +
-              state_machine_.event_to_string(event) +
-              ". Expected a numeric value, but received: " + param;
-          info_output(log_level::ERROR, event, error_message);
-          return validate_bool;
-        }
+
+    if (event == Event::INIT_QBSOFTHAND && index == 1) {
+      try {
+        std::size_t parsed_characters = 0;
+        const unsigned long parsed_value =
+          std::stoul(parameters[index], &parsed_characters);
+
+        valid = parsed_characters == parameters[index].size() &&
+            parameters[index].find_first_not_of("0123456789") ==
+              std::string::npos;
+      } catch (const std::exception&) {
+        valid = false;
       }
     }
-    ++index;
+
+    if (!valid) {
+      const std::string error_message =
+          "Invalid parameter type for command " +
+          state_machine_.event_to_string(event) +
+          ". Expected a numeric value, but received: " + parameters[index];
+
+      info_output(log_level::ERROR, event, error_message);
+      return false;
+    }
   }
-  validate_bool = true;
-  return validate_bool;
+
+  return true;
 }

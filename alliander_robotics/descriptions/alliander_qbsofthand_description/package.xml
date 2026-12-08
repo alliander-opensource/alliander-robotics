@@ -12,8 +12,8 @@ SPDX-License-Identifier: Apache-2.0
   <name>qbhand_description</name>
   <version>3.0.3</version>
   <description>ROS 2 Jazzy package wrapper for the existing qbhand description assets.</description>
-  <maintainer email="research@example.invalid">WoR research team</maintainer>
-  <license>BSD-3-Clause</license>
+    <maintainer email="robotwor@outlook.com"> HAN - WOR Project 26/27 </maintainer>
+    <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <build_depend>xacro</build_depend>

@@ -72,6 +72,13 @@ class Serial {
   std::string read();
 
  private:
+  /**
+   * @brief Configure the serial port with the specified baud rate.
+   *
+   * @param baud_rate Communication speed in bits per second.
+   */
+  void configure_serial(const uint32_t baud_rate);
+
   /** @brief Boost.Asio service used by the serial-port object. */
   boost::asio::io_service io_service_;
   /** @brief Owned Boost.Asio serial-port connection. */

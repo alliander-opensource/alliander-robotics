@@ -64,17 +64,99 @@ class HLDQBSoftHandTest : public testing::Test {
    */
   void initialize_hand() {
     ASSERT_TRUE(tester_node_->waitForServices(5s));
+    std::shared_ptr<InitQBSoftHand::Response> response;
+    init_qbsofthand("/dev/ttyACM0", 19200, response);
+    ASSERT_TRUE(response->success) << response->message;
+  }
+
+  /**
+   * @brief Send an initialization request and complete the service call.
+   * @param device_name Device name to use for the hand connection.
+   * @param baud_rate Baud rate to use for the hand connection.
+   * @param response Response returned by the initialization service.
+   */
+  void init_qbsofthand(const std::string& device_name, int32_t baud_rate,
+                       std::shared_ptr<InitQBSoftHand::Response>& response) {
+    ASSERT_TRUE(tester_node_->waitForServices(5s));
 
     auto request = std::make_shared<InitQBSoftHand::Request>();
-    request->device_name = "/dev/ttyACM0";
-    request->baud_rate = 19200;
+    request->device_name = device_name;
+    request->baud_rate = baud_rate;
 
     auto future = tester_node_->send_init_request(request);
     ASSERT_EQ(executor_.spin_until_future_complete(future, 5s),
               rclcpp::FutureReturnCode::SUCCESS);
+    response = future.get();
+    ASSERT_NE(response, nullptr);
+  }
+
+  /**
+   * @brief Run an invalid-parameter CLI scenario and verify its diagnostics.
+   * @param input CLI input to provide to the client.
+   * @param command Command expected to be received.
+   * @param info Informational diagnostic expected in the output.
+   * @param parameter_error Parameter error expected in the output.
+   */
+  void expect_cli_parameter_error(const std::string& input,
+                                  const std::string& command,
+                                  const std::string& info,
+                                  const std::string& parameter_error) {
+    HLDClient client;
+    std::istringstream simulated_input(input + "exit\n");
+
+    std::streambuf* original_cin = std::cin.rdbuf();
+    std::cin.rdbuf(simulated_input.rdbuf());
+    testing::internal::CaptureStderr();
+
+    client.run();
+
+    const std::string output = testing::internal::GetCapturedStderr();
+    std::cin.rdbuf(original_cin);
+
+    EXPECT_NE(output.find("Received command: " + command), std::string::npos);
+    EXPECT_NE(output.find(info), std::string::npos);
+    EXPECT_NE(output.find(parameter_error), std::string::npos);
+  }
+
+  /**
+   * @brief Send a closure request and complete the asynchronous service call.
+   * @param closure Requested hand closure.
+   * @param current Requested motor current.
+   * @param velocity Requested motor velocity.
+   * @param response Receives the service response.
+   */
+  void set_closure(double closure, double current, double velocity,
+                   std::shared_ptr<SetClosure::Response>& response) {
+    auto request = std::make_shared<SetClosure::Request>();
+    request->closure = closure;
+    request->current = current;
+    request->velocity = velocity;
+
+    auto send_request = tester_node_->send_set_closure_request(request);
+    ASSERT_EQ(executor_.spin_until_future_complete(send_request, 5s),
+              rclcpp::FutureReturnCode::SUCCESS);
+
+    response = send_request.get();
+    ASSERT_NE(response, nullptr);
+  }
+
+  /**
+   * @brief Verify that a service call is rejected in the current state.
+   * @tparam SendRequest Callable that sends the service request and returns its
+   * future.
+   * @param send_request Callable that sends the service request.
+   */
+  template <typename SendRequest>
+  void expect_event_not_possible_in_current_state(SendRequest send_request) {
+    auto future = send_request();
+    ASSERT_EQ(executor_.spin_until_future_complete(future, 5s),
+              rclcpp::FutureReturnCode::SUCCESS);
+
     auto response = future.get();
     ASSERT_NE(response, nullptr);
-    ASSERT_TRUE(response->success) << response->message;
+    EXPECT_FALSE(response->success);
+    EXPECT_EQ(response->message.rfind("Event not possible in current state", 0),
+              0u);
   }
 
   /** @brief HLD server node under test. */
@@ -108,19 +190,8 @@ TEST_F(HLDQBSoftHandTest, TestServiceInitialization) {
  * initialization response.
  */
 TEST_F(HLDQBSoftHandTest, TestInitSuccess) {
-  ASSERT_TRUE(tester_node_->waitForServices(5s));
-
-  auto request = std::make_shared<InitQBSoftHand::Request>();
-  request->device_name = "/dev/ttyACM0";
-  request->baud_rate = 19200;
-
-  auto send_request = tester_node_->send_init_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
+  std::shared_ptr<InitQBSoftHand::Response> response;
+  init_qbsofthand("/dev/ttyACM0", 19200, response);
 
   EXPECT_TRUE(response->success);
   EXPECT_EQ(response->message, "Initialization successful.");
@@ -133,19 +204,8 @@ TEST_F(HLDQBSoftHandTest, TestInitSuccess) {
  * initialization fails with an explanatory response.
  */
 TEST_F(HLDQBSoftHandTest, TestInitWithInvalidDeviceFails) {
-  ASSERT_TRUE(tester_node_->waitForServices(5s));
-
-  auto request = std::make_shared<InitQBSoftHand::Request>();
-  request->device_name = "/dev/failure_test";
-  request->baud_rate = 3;
-
-  auto send_request = tester_node_->send_init_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
+  std::shared_ptr<InitQBSoftHand::Response> response;
+  init_qbsofthand("/dev/failure_test", 3, response);
 
   EXPECT_FALSE(response->success);
   EXPECT_EQ(response->message.rfind("Initialization failed.", 0), 0u);
@@ -158,29 +218,10 @@ TEST_F(HLDQBSoftHandTest, TestInitWithInvalidDeviceFails) {
  * diagnostic.
  */
 TEST_F(HLDQBSoftHandTest, TestInitWithWrongParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "init /dev/ttyACM0 a\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: Init"), std::string::npos);
-  EXPECT_NE(output.find("Info: Initializing the IQBSoftHand."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid parameter type for command Init. Expected a "
-                        "numeric value, but received: a"),
-            std::string::npos);
+  expect_cli_parameter_error(
+      "init /dev/ttyACM0 a\n", "Init", "Info: Initializing the IQBSoftHand.",
+      "Invalid parameter type for command Init. Expected a numeric value, but "
+      "received: a");
 }
 
 /**
@@ -190,37 +231,13 @@ TEST_F(HLDQBSoftHandTest, TestInitWithWrongParameters) {
  * that the state machine rejects the duplicate event.
  */
 TEST_F(HLDQBSoftHandTest, TestInitInWrongState) {
-  ASSERT_TRUE(tester_node_->waitForServices(5s));
-
-  auto request = std::make_shared<InitQBSoftHand::Request>();
-  request->device_name = "/dev/ttyACM0";  // which device is correct
-  request->baud_rate = 19200;
-
-  auto send_request = tester_node_->send_init_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
-
-  EXPECT_TRUE(response->success);
-
-  request = std::make_shared<InitQBSoftHand::Request>();
-  request->device_name = "/dev/ttyACM0";
-  request->baud_rate = 19200;
-
-  send_request = tester_node_->send_init_request(request);
-  result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
-
-  EXPECT_FALSE(response->success);
-  EXPECT_EQ(response->message.rfind("Event not possible in current state", 0),
-            0u);
+  initialize_hand();
+  expect_event_not_possible_in_current_state([this]() {
+    auto request = std::make_shared<InitQBSoftHand::Request>();
+    request->device_name = "/dev/ttyACM0";
+    request->baud_rate = 19200;
+    return tester_node_->send_init_request(request);
+  });
 }
 
 /**
@@ -231,19 +248,8 @@ TEST_F(HLDQBSoftHandTest, TestInitInWrongState) {
  */
 TEST_F(HLDQBSoftHandTest, TestSetClosureSuccess) {
   initialize_hand();
-
-  auto request = std::make_shared<SetClosure::Request>();
-  request->closure = 50.0;
-  request->current = 62.5;
-  request->velocity = 12.5;
-
-  auto send_request = tester_node_->send_set_closure_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
+  std::shared_ptr<SetClosure::Response> response;
+  set_closure(50.0, 62.5, 12.5, response);
 
   EXPECT_TRUE(response->success);
   EXPECT_EQ(response->message, "Closure set successfully.");
@@ -257,19 +263,8 @@ TEST_F(HLDQBSoftHandTest, TestSetClosureSuccess) {
  */
 TEST_F(HLDQBSoftHandTest, TestSetClosureWrongInput) {
   initialize_hand();
-
-  auto request = std::make_shared<SetClosure::Request>();
-  request->closure = -4;
-  request->current = 10;
-  request->velocity = 10;
-
-  auto send_request = tester_node_->send_set_closure_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
+  std::shared_ptr<SetClosure::Response> response;
+  set_closure(-4.0, 10.0, 10.0, response);
 
   EXPECT_FALSE(response->success);
   EXPECT_EQ(
@@ -286,29 +281,9 @@ TEST_F(HLDQBSoftHandTest, TestSetClosureWrongInput) {
  * diagnostic.
  */
 TEST_F(HLDQBSoftHandTest, TestSetClosureWithoutParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "set\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: Set"), std::string::npos);
-  EXPECT_NE(output.find("Info: Setting the closure of the hand."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid number of parameters for command Set. "
-                        "Expected: 3, Received: 0"),
-            std::string::npos);
+  expect_cli_parameter_error(
+      "set\n", "Set", "Info: Setting the closure of the hand.",
+      "Invalid number of parameters for command Set. Expected: 3, Received: 0");
 }
 
 /**
@@ -318,29 +293,10 @@ TEST_F(HLDQBSoftHandTest, TestSetClosureWithoutParameters) {
  * the parameter-type diagnostic.
  */
 TEST_F(HLDQBSoftHandTest, TestSetClosureWithWrongParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "set a b c\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: Set"), std::string::npos);
-  EXPECT_NE(output.find("Info: Setting the closure of the hand."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid parameter type for command Set. Expected a "
-                        "numeric value, but received: a"),
-            std::string::npos);
+  expect_cli_parameter_error(
+      "set a b c\n", "Set", "Info: Setting the closure of the hand.",
+      "Invalid parameter type for command Set. Expected a numeric value, but "
+      "received: a");
 }
 
 /**
@@ -350,23 +306,13 @@ TEST_F(HLDQBSoftHandTest, TestSetClosureWithWrongParameters) {
  * machine rejects it.
  */
 TEST_F(HLDQBSoftHandTest, TestSetClosureInWrongState) {
-  auto request = std::make_shared<SetClosure::Request>();
-
-  request->closure = 50;
-  request->current = 62.5;
-  request->velocity = 12.5;
-
-  auto send_request = tester_node_->send_set_closure_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
-
-  EXPECT_FALSE(response->success);
-  EXPECT_EQ(response->message.rfind("Event not possible in current state", 0),
-            0u);
+  expect_event_not_possible_in_current_state([this]() {
+    auto request = std::make_shared<SetClosure::Request>();
+    request->closure = 50;
+    request->current = 62.5;
+    request->velocity = 12.5;
+    return tester_node_->send_set_closure_request(request);
+  });
 }
 
 /**
@@ -399,29 +345,10 @@ TEST_F(HLDQBSoftHandTest, TestSetQueueSuccess) {
  * parameter-count diagnostic.
  */
 TEST_F(HLDQBSoftHandTest, TestSetQueueWithoutParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "queue\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: Queue"), std::string::npos);
-  EXPECT_NE(output.find("Info: Setting the queue for the hand."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid number of parameters for command Queue. "
-                        "Expected: 1, Received: 0"),
-            std::string::npos);
+  expect_cli_parameter_error(
+      "queue\n", "Queue", "Info: Setting the queue for the hand.",
+      "Invalid number of parameters for command Queue. Expected: 1, Received: "
+      "0");
 }
 
 /**
@@ -431,21 +358,11 @@ TEST_F(HLDQBSoftHandTest, TestSetQueueWithoutParameters) {
  * rejection.
  */
 TEST_F(HLDQBSoftHandTest, TestSetQueueInWrongState) {
-  auto request = std::make_shared<SetQueue::Request>();
-
-  request->queueing = true;
-
-  auto send_request = tester_node_->send_set_queue_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
-
-  EXPECT_FALSE(response->success);
-  EXPECT_EQ(response->message.rfind("Event not possible in current state", 0),
-            0u);
+  expect_event_not_possible_in_current_state([this]() {
+    auto request = std::make_shared<SetQueue::Request>();
+    request->queueing = true;
+    return tester_node_->send_set_queue_request(request);
+  });
 }
 
 /**
@@ -478,29 +395,10 @@ TEST_F(HLDQBSoftHandTest, TestIsInitializedSuccess) {
  * parameter-count diagnostic.
  */
 TEST_F(HLDQBSoftHandTest, TestIsInitializedWithParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "state x\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: State"), std::string::npos);
-  EXPECT_NE(output.find("Info: Checking if the hand is initialized."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid number of parameters for command State. "
-                        "Expected: 0, Received: 1"),
-            std::string::npos);
+  expect_cli_parameter_error(
+      "state x\n", "State", "Info: Checking if the hand is initialized.",
+      "Invalid number of parameters for command State. Expected: 0, Received: "
+      "1");
 }
 
 /**
@@ -511,19 +409,8 @@ TEST_F(HLDQBSoftHandTest, TestIsInitializedWithParameters) {
  */
 TEST_F(HLDQBSoftHandTest, TestGetPositionSuccess) {
   initialize_hand();
-
-  auto request = std::make_shared<SetClosure::Request>();
-  request->closure = 50.0;
-  request->current = 62.5;
-  request->velocity = 12.5;
-
-  auto send_request = tester_node_->send_set_closure_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
+  std::shared_ptr<SetClosure::Response> response;
+  set_closure(50.0, 62.5, 12.5, response);
 
   EXPECT_TRUE(response->success);
   EXPECT_EQ(response->message, "Closure set successfully.");
@@ -554,29 +441,10 @@ TEST_F(HLDQBSoftHandTest, TestGetPositionSuccess) {
  * parameter-count diagnostic.
  */
 TEST_F(HLDQBSoftHandTest, TestGetPositionWithParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "position x\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: Position"), std::string::npos);
-  EXPECT_NE(output.find("Info: Getting the position of the hand."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid number of parameters for command Position. "
-                        "Expected: 0, Received: 1"),
-            std::string::npos);
+  expect_cli_parameter_error(
+      "position x\n", "Position", "Info: Getting the position of the hand.",
+      "Invalid number of parameters for command Position. Expected: 0, "
+      "Received: 1");
 }
 
 /**
@@ -585,19 +453,10 @@ TEST_F(HLDQBSoftHandTest, TestGetPositionWithParameters) {
  * Queries position before initialization and verifies state-machine rejection.
  */
 TEST_F(HLDQBSoftHandTest, TestGetPositionInWrongState) {
-  auto request = std::make_shared<GetPosition::Request>();
-
-  auto send_request = tester_node_->send_get_position_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
-
-  EXPECT_FALSE(response->success);
-  EXPECT_EQ(response->message.rfind("Event not possible in current state", 0),
-            0u);
+  expect_event_not_possible_in_current_state([this]() {
+    return tester_node_->send_get_position_request(
+        std::make_shared<GetPosition::Request>());
+  });
 }
 
 /**
@@ -608,19 +467,8 @@ TEST_F(HLDQBSoftHandTest, TestGetPositionInWrongState) {
  */
 TEST_F(HLDQBSoftHandTest, TestGetCurrentSuccess) {
   initialize_hand();
-
-  auto request = std::make_shared<SetClosure::Request>();
-  request->closure = 50.0;
-  request->current = 62.5;
-  request->velocity = 12.5;
-
-  auto send_request = tester_node_->send_set_closure_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
+  std::shared_ptr<SetClosure::Response> response;
+  set_closure(50.0, 62.5, 12.5, response);
 
   EXPECT_TRUE(response->success);
   EXPECT_EQ(response->message, "Closure set successfully.");
@@ -651,29 +499,10 @@ TEST_F(HLDQBSoftHandTest, TestGetCurrentSuccess) {
  * parameter-count diagnostic.
  */
 TEST_F(HLDQBSoftHandTest, TestGetCurrentWithParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "current x\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: Current"), std::string::npos);
-  EXPECT_NE(output.find("Info: Getting the current of the hand."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid number of parameters for command Current. "
-                        "Expected: 0, Received: 1"),
-            std::string::npos);
+  expect_cli_parameter_error(
+      "current x\n", "Current", "Info: Getting the current of the hand.",
+      "Invalid number of parameters for command Current. Expected: 0, "
+      "Received: 1");
 }
 
 /**
@@ -682,19 +511,10 @@ TEST_F(HLDQBSoftHandTest, TestGetCurrentWithParameters) {
  * Queries current before initialization and verifies state-machine rejection.
  */
 TEST_F(HLDQBSoftHandTest, TestGetCurrentInWrongState) {
-  auto request = std::make_shared<GetCurrent::Request>();
-
-  auto send_request = tester_node_->send_get_current_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
-
-  EXPECT_FALSE(response->success);
-  EXPECT_EQ(response->message.rfind("Event not possible in current state", 0),
-            0u);
+  expect_event_not_possible_in_current_state([this]() {
+    return tester_node_->send_get_current_request(
+        std::make_shared<GetCurrent::Request>());
+  });
 }
 
 /**
@@ -705,19 +525,8 @@ TEST_F(HLDQBSoftHandTest, TestGetCurrentInWrongState) {
  */
 TEST_F(HLDQBSoftHandTest, TestGetVelocitySuccess) {
   initialize_hand();
-
-  auto request = std::make_shared<SetClosure::Request>();
-  request->closure = 50.0;
-  request->current = 62.5;
-  request->velocity = 12.5;
-
-  auto send_request = tester_node_->send_set_closure_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
+  std::shared_ptr<SetClosure::Response> response;
+  set_closure(50.0, 62.5, 12.5, response);
 
   EXPECT_TRUE(response->success);
   EXPECT_EQ(response->message, "Closure set successfully.");
@@ -748,29 +557,10 @@ TEST_F(HLDQBSoftHandTest, TestGetVelocitySuccess) {
  * parameter-count diagnostic.
  */
 TEST_F(HLDQBSoftHandTest, TestGetVelocityWithParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "velocity x\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: Velocity"), std::string::npos);
-  EXPECT_NE(output.find("Info: Getting the velocity of the hand."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid number of parameters for command Velocity. "
-                        "Expected: 0, Received: 1"),
-            std::string::npos);
+  expect_cli_parameter_error(
+      "velocity x\n", "Velocity", "Info: Getting the velocity of the hand.",
+      "Invalid number of parameters for command Velocity. Expected: 0, "
+      "Received: 1");
 }
 
 /**
@@ -779,19 +569,10 @@ TEST_F(HLDQBSoftHandTest, TestGetVelocityWithParameters) {
  * Queries velocity before initialization and verifies state-machine rejection.
  */
 TEST_F(HLDQBSoftHandTest, TestGetVelocityInWrongState) {
-  auto request = std::make_shared<GetVelocity::Request>();
-
-  auto send_request = tester_node_->send_get_velocity_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
-
-  EXPECT_FALSE(response->success);
-  EXPECT_EQ(response->message.rfind("Event not possible in current state", 0),
-            0u);
+  expect_event_not_possible_in_current_state([this]() {
+    return tester_node_->send_get_velocity_request(
+        std::make_shared<GetVelocity::Request>());
+  });
 }
 
 /**
@@ -802,19 +583,8 @@ TEST_F(HLDQBSoftHandTest, TestGetVelocityInWrongState) {
  */
 TEST_F(HLDQBSoftHandTest, TestEmergencyStopSuccess) {
   initialize_hand();
-
-  auto request = std::make_shared<SetClosure::Request>();
-  request->closure = 50.0;
-  request->current = 62.5;
-  request->velocity = 12.5;
-
-  auto send_request = tester_node_->send_set_closure_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
+  std::shared_ptr<SetClosure::Response> response;
+  set_closure(50.0, 62.5, 12.5, response);
 
   auto stop_request = std::make_shared<EmergencyStop::Request>();
 
@@ -839,29 +609,10 @@ TEST_F(HLDQBSoftHandTest, TestEmergencyStopSuccess) {
  * parameter-count diagnostic.
  */
 TEST_F(HLDQBSoftHandTest, TestEmergencyStopWithParameters) {
-  HLDClient client;
-
-  std::istringstream simulated_input(
-      "stop x\n"
-      "exit\n");
-
-  std::streambuf* original_cin = std::cin.rdbuf();
-  std::cin.rdbuf(simulated_input.rdbuf());
-
-  testing::internal::CaptureStderr();
-
-  client.run();
-
-  const std::string output = testing::internal::GetCapturedStderr();
-
-  std::cin.rdbuf(original_cin);
-
-  EXPECT_NE(output.find("Received command: Stop"), std::string::npos);
-  EXPECT_NE(output.find("Info: Executing emergency stop on the hand."),
-            std::string::npos);
-  EXPECT_NE(output.find("Invalid number of parameters for command Stop. "
-                        "Expected: 0, Received: 1"),
-            std::string::npos);
+  expect_cli_parameter_error(
+      "stop x\n", "Stop", "Info: Executing emergency stop on the hand.",
+      "Invalid number of parameters for command Stop. Expected: 0, Received: "
+      "1");
 }
 
 /**
@@ -871,17 +622,8 @@ TEST_F(HLDQBSoftHandTest, TestEmergencyStopWithParameters) {
  * state-machine rejection.
  */
 TEST_F(HLDQBSoftHandTest, TestEmergencyStopInWrongState) {
-  auto request = std::make_shared<EmergencyStop::Request>();
-
-  auto send_request = tester_node_->send_emergency_stop_request(request);
-  auto result_code = executor_.spin_until_future_complete(send_request, 5s);
-
-  ASSERT_EQ(result_code,
-            rclcpp::FutureReturnCode::SUCCESS);  // checks if call is succesfull
-  auto response = send_request.get();
-  ASSERT_NE(response, nullptr);  // checks if not null
-
-  EXPECT_FALSE(response->success);
-  EXPECT_EQ(response->message.rfind("Event not possible in current state", 0),
-            0u);
+  expect_event_not_possible_in_current_state([this]() {
+    return tester_node_->send_emergency_stop_request(
+        std::make_shared<EmergencyStop::Request>());
+  });
 }

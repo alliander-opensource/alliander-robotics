@@ -11,30 +11,13 @@ Serial::Serial(const std::string& port_path, const uint32_t baud_rate)
     : serial_(boost::asio::serial_port(io_service_, port_path)),
       baud_rate_(baud_rate),
       port_path_(port_path) {
-  serial_.set_option(boost::asio::serial_port_base::baud_rate(baud_rate));
-  serial_.set_option(boost::asio::serial_port::flow_control(
-      boost::asio::serial_port::flow_control::none));
-  serial_.set_option(
-      boost::asio::serial_port::parity(boost::asio::serial_port::parity::none));
-  serial_.set_option(boost::asio::serial_port::stop_bits(
-      boost::asio::serial_port::stop_bits::one));
-  serial_.set_option(boost::asio::serial_port::character_size(
-      boost::asio::serial_port::character_size(8)));
+  configure_serial(baud_rate);
 }
 
 Serial& Serial::operator=(Serial const& other) {
   if (this != &other) {
     serial_ = boost::asio::serial_port(io_service_, other.port_path_);
-    serial_.set_option(
-        boost::asio::serial_port_base::baud_rate(other.baud_rate_));
-    serial_.set_option(boost::asio::serial_port::flow_control(
-        boost::asio::serial_port::flow_control::none));
-    serial_.set_option(boost::asio::serial_port::parity(
-        boost::asio::serial_port::parity::none));
-    serial_.set_option(boost::asio::serial_port::stop_bits(
-        boost::asio::serial_port::stop_bits::one));
-    serial_.set_option(boost::asio::serial_port::character_size(
-        boost::asio::serial_port::character_size(8)));
+    configure_serial(other.baud_rate_);
   }
 
   return *this;
@@ -53,15 +36,7 @@ void Serial::open(const std::string& port_path, const uint32_t baud_rate) {
   serial_ = boost::asio::serial_port(io_service_, port_path);
   baud_rate_ = baud_rate;
   port_path_ = port_path;
-  serial_.set_option(boost::asio::serial_port_base::baud_rate(baud_rate));
-  serial_.set_option(boost::asio::serial_port::flow_control(
-      boost::asio::serial_port::flow_control::none));
-  serial_.set_option(
-      boost::asio::serial_port::parity(boost::asio::serial_port::parity::none));
-  serial_.set_option(boost::asio::serial_port::stop_bits(
-      boost::asio::serial_port::stop_bits::one));
-  serial_.set_option(boost::asio::serial_port::character_size(
-      boost::asio::serial_port::character_size(8)));
+  configure_serial(baud_rate);
 }
 
 void Serial::write(const std::string& message) {
@@ -92,4 +67,16 @@ std::string Serial::read() {
     }
   }
   return result;
+}
+
+void Serial::configure_serial(const uint32_t baud_rate) {
+  serial_.set_option(boost::asio::serial_port_base::baud_rate(baud_rate));
+  serial_.set_option(boost::asio::serial_port::flow_control(
+      boost::asio::serial_port::flow_control::none));
+  serial_.set_option(
+      boost::asio::serial_port::parity(boost::asio::serial_port::parity::none));
+  serial_.set_option(boost::asio::serial_port::stop_bits(
+      boost::asio::serial_port::stop_bits::one));
+  serial_.set_option(boost::asio::serial_port::character_size(
+      boost::asio::serial_port::character_size(8)));
 }
