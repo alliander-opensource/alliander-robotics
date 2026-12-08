@@ -9,7 +9,15 @@ from launch import LaunchDescription
 from launch_ros.actions import Node
 
 
-def generate_launch_description():
+def generate_launch_description() -> LaunchDescription:
+    """Generate the qbhand simulation launch description.
+
+    Returns:
+        LaunchDescription: The launch description.
+
+    Raises:
+        FileNotFoundError: If the expanded hand URDF does not exist.
+    """
     description_share = Path(get_package_share_directory("qbhand_description"))
     urdf_path = description_share / "urdf" / "qbhand.urdf"
     rviz_config = description_share / "rviz" / "qbhand.rviz"
@@ -37,8 +45,10 @@ def generate_launch_description():
                 parameters=[
                     {
                         "urdf_path": str(urdf_path),
+                        "joint_states_topic": "",
+                        "command_topic": "/gripper_controller/commands",
                         "full_stroke_duration": 1.1,
-                        "publish_rate": 50.0,
+                        "initial_position_radians": 0.1236,
                         "current_limit_ma": 400,
                     }
                 ],

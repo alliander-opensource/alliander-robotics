@@ -49,7 +49,6 @@ class HLDServer : public rclcpp::Node {
    * be copied, as copying may lead to resource management issues and
    * unexpected behavior.
    *
-   * @param other The HLDServer instance to copy (not used).
    */
   HLDServer(const HLDServer&) = delete;
 
@@ -161,7 +160,6 @@ class HLDServer : public rclcpp::Node {
   /**
    * @brief Checks if the qbSoftHand is currently holding an object based on
    * 'isHolding'.
-   * @param request Holding-status request.
    * @param response Response containing whether an object is being held.
    */
   void is_holding_callback(

@@ -338,6 +338,7 @@ class Gripper(Platform):
     ip_address: str = "192.168.1.11"
     port: int = 502
 
+
 @dataclass
 class QBSoftHand(Platform):
     """Configuration for a qb SoftHand connected over USB serial.
@@ -352,8 +353,13 @@ class QBSoftHand(Platform):
     device_name: str = "/dev/ttyACM0"
     baud_rate: int = 19200
 
+    @typing.override
     def default_link_to_parent(self) -> str:
-        """Return the root link used to attach the hand to a parent."""
+        """Return the root link used to attach the hand to a parent.
+
+        Returns:
+            str: The root link.
+        """
         return "root_link"
 
 

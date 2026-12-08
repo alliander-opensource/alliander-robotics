@@ -108,18 +108,6 @@ class LLDQBSoftHandSerial : public IQBSoftHandIndustry {
   double get_velocity() override;
 
   /**
-   * @brief Wait until the qb SoftHand Industry has reached the commanded
-   * position.
-   *
-   * @param threshold The position change threshold below which motion is
-   * considered complete.
-   * @param timeout_sec The maximum polling timeout in seconds.
-   * @return int8_t Returns 0 on success; non-zero if timeout occurs.
-   */
-  int8_t wait_for_target_reached(double threshold = 0.1,
-                                 double timeout_sec = 10.0) override;
-
-  /**
    * @brief Stop the qb SoftHand Industry, by moving to the current position
    * with minimum velocity and current.
    */

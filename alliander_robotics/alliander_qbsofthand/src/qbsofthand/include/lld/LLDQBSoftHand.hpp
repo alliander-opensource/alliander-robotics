@@ -10,6 +10,13 @@
 
 #include "../interfaces/IQBSoftHandIndustry.hpp"
 
+/**
+ * @brief Low-level qb SoftHand implementation that communicates over EtherCAT.
+ *
+ * This class converts closure commands to qb SoftHand Industry API commands,
+ * optionally queues commands, queries hand measurements, and reports state
+ * changes through a callback.
+ */
 class LLDQBSoftHand : public IQBSoftHandIndustry {
  public:
   /**

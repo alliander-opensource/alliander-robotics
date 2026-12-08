@@ -9,7 +9,6 @@ SPDX-License-Identifier: Apache-2.0
   <name>alliander_qbsofthand</name>
   <version>0.1.0</version>
   <description>Alliander launch integration for the qb SoftHand.</description>
-    <author email="robotwor@outlook.com"> HAN - WOR Project 26/27 </author>
     <maintainer email="robotwor@outlook.com"> HAN - WOR Project 26/27 </maintainer>
     <license>Apache-2.0</license>
 

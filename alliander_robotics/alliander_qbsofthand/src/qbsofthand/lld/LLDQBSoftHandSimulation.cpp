@@ -152,31 +152,6 @@ double LLDQBSoftHandSimulation::get_velocity() {
   return velocity;
 }
 
-int8_t LLDQBSoftHandSimulation::wait_for_target_reached(
-    const double threshold, const double timeout_sec) {
-  std::this_thread::sleep_for(std::chrono::milliseconds(
-      200));  // Allow some time for the command to be processed
-  const auto start_time = std::chrono::steady_clock::now();
-  const std::chrono::duration<double> timeout_duration =
-      std::chrono::duration<double>(timeout_sec);
-
-  double prev_pos = get_position();
-
-  while (true) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
-
-    const double curr_pos = get_position();
-    if (std::abs(curr_pos - prev_pos) < threshold) {
-      return 0;  // Target reached
-    }
-    prev_pos = curr_pos;
-
-    if (std::chrono::steady_clock::now() - start_time >= timeout_duration) {
-      return -1;  // Timeout
-    }
-  }
-}
-
 void LLDQBSoftHandSimulation::stop() {
   const double current_position = get_position();
   command_queue_ = {};

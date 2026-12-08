@@ -2,8 +2,23 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
+#include <chrono>
+#include <cmath>
+#include <thread>
 #pragma once
 
+/**
+ * @brief Interface for controlling and monitoring a qb SoftHand Industry.
+ *
+ * This abstract interface defines the common low-level operations used by
+ * hardware and simulation implementations. It provides commands for closure
+ * control, queueing, stopping, and target waiting, as well as measurements of
+ * position, velocity, current, and voltage.
+ *
+ * Concrete implementations are responsible for communicating with the hand and
+ * converting the percent-based command values used by this interface to their
+ * device-specific protocol. Instances are not copyable.
+ */
 class IQBSoftHandIndustry {
  public:
   /**
@@ -104,7 +119,29 @@ class IQBSoftHandIndustry {
    * @return int8_t Returns 0 on success; non-zero if timeout or error occurs.
    */
   virtual int8_t wait_for_target_reached(double threshold = 0.1,
-                                         double timeout_sec = 10.0) = 0;
+                                         double timeout_sec = 10.0) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(
+        200));  // Allow some time for the command to be processed
+    const auto start_time = std::chrono::steady_clock::now();
+    const std::chrono::duration<double> timeout_duration =
+        std::chrono::duration<double>(timeout_sec);
+
+    double prev_pos = get_position();
+
+    while (true) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+
+      const double curr_pos = get_position();
+      if (std::abs(curr_pos - prev_pos) < threshold) {
+        return 0;  // Target reached
+      }
+      prev_pos = curr_pos;
+
+      if (std::chrono::steady_clock::now() - start_time >= timeout_duration) {
+        return -1;  // Timeout
+      }
+    }
+  };
 
   /**
    * @brief Check if the qb SoftHand Industry is currently moving.

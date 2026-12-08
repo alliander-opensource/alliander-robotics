@@ -94,6 +94,17 @@ install(TARGETS hld_server RUNTIME DESTINATION lib/${PROJECT_NAME})
 if (BUILD_TESTING)
     find_package(ament_cmake_gtest REQUIRED)
 
+    option(ENABLE_HARDWARE_TESTS
+        "Enable tests that require physical hardware"
+        OFF
+    )
+
+    if(ENABLE_HARDWARE_TESTS)
+        ament_add_gtest(hld_test ${TEST_DIR}/HLDQBSoftHandTest.cpp TIMEOUT 60)
+        target_link_libraries(hld_test hld_server_core qb_driver)
+        ament_target_dependencies(hld_test hld_interfaces)
+    endif()
+
     ament_add_gtest(test_lld_qb_soft_hand
             ${TEST_DIR}/LLDQBSoftHandTest.cpp
     )
@@ -106,9 +117,6 @@ if (BUILD_TESTING)
     target_link_libraries(test_lld_qb_soft_hand_simulation lld_ethernet lld_simulation pthread util)
     ament_target_dependencies(test_lld_qb_soft_hand_simulation hld_interfaces)
 
-    ament_add_gtest(hld_test ${TEST_DIR}/HLDQBSoftHandTest.cpp TIMEOUT 60)
-    target_link_libraries(hld_test hld_server_core qb_driver)
-    ament_target_dependencies(hld_test hld_interfaces)
 
 endif ()
 

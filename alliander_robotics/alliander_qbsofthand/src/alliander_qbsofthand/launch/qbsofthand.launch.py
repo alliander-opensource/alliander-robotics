@@ -15,12 +15,19 @@ platform_arg = LaunchArgument("platform_config", "")
 
 
 def launch_setup(context: LaunchContext) -> list:
-    """Launch the hand description and server using its USB serial config."""
+    """Launch the hand description and server using its USB serial config.
+
+    Args:
+        context (LaunchContext): The launch context.
+
+    Returns:
+        list: The launch actions.
+    """
     platform_config = platform_arg.string_value(context)
     if platform_config:
         hand_config = QBSoftHand.from_str(platform_config)
     else:
-        hand_config = QBSoftHand("qbsofthand", simulation=False)
+        hand_config = QBSoftHand("qbsofthand", simulation=True)
 
     xacro_path = get_file_path("qbhand_description", ["urdf"], "qbhand.urdf.xacro")
     robot_description = get_robot_description(
@@ -56,25 +63,19 @@ def launch_setup(context: LaunchContext) -> list:
             }
         ],
     )
-    hand_initializer = Node(
-        package="alliander_qbsofthand",
-        executable="initialize_hand.py",
-        namespace=hand_config.namespace,
-        parameters=[
-            {"device_name": hand_config.device_name},
-            {"baud_rate": hand_config.baud_rate},
-        ],
-    )
     return [
         Register.on_start(state_publisher, context),
         Register.on_start(static_tf, context),
         Register.on_start(hand_server, context),
-        Register.on_start(hand_initializer, context),
     ]
 
 
 def generate_launch_description() -> LaunchDescription:
-    """Generate the qb SoftHand launch description."""
+    """Generate the qb SoftHand launch description.
+
+    Returns:
+        LaunchDescription: The launch description.
+    """
     return LaunchDescription(
         [platform_arg.declaration, OpaqueFunction(function=launch_setup)]
     )

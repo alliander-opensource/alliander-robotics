@@ -34,12 +34,22 @@ COPY $SRC_DIRECTORY/descriptions/alliander_qbsofthand_description/ /$WORKDIR/ros
 RUN --mount=type=cache,id=apt-cache,target=/var/cache/apt,sharing=locked --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked /$WORKDIR/rosdep_install.sh --build
 RUN /$WORKDIR/colcon_build.sh
 
+#Install python dependencies:
+WORKDIR $WORKDIR
+COPY $SRC_DIRECTORY/pyproject.toml /$WORKDIR/pyproject.toml
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv uv sync \
+  && echo "export PYTHONPATH=\"$(dirname $(dirname $(uv python find)))/lib/python3.12/site-packages:\$PYTHONPATH\"" >> /root/.bashrc \
+  && echo "export PATH=\"$(dirname $(dirname $(uv python find)))/bin:\$PATH\"" >> /root/.bashrc
 ##############################
 # Runtime stage
 ##############################
 
 FROM ${BASE_IMAGE}
 ENV ROS_DISTRO=jazzy
+
+# Copy the Python environment and shell setup from the builder.
+COPY --from=builder /$WORKDIR/.venv /$WORKDIR/.venv
+COPY --from=builder /root/.bashrc /root/.bashrc
 
 WORKDIR /$WORKDIR/ros
 COPY --from=builder /$WORKDIR/ros /$WORKDIR/ros

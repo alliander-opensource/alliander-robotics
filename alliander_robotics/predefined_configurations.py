@@ -212,7 +212,7 @@ class PredefinedConfigurations:
     @register_configuration("qbsofthand")
     def config_qbsofthand(self) -> None:  # noqa: D102
         self.plat_conf.platforms = [
-            QBSoftHand("qbsofthand", (0, 0, 0.5), simulation=False)
+            QBSoftHand("qbsofthand", (0, 0, 0.5), simulation=True)
         ]
 
     # Franka:
