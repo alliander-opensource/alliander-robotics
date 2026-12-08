@@ -6,12 +6,11 @@
 #include <string>
 #include <thread>
 
-#include "behaviortree_cpp/bt_factory.h"
 #include "behaviortree_cpp/condition_node.h"
 #include "diagnostic_msgs/msg/diagnostic_array.hpp"
 #include "rclcpp/rclcpp.hpp"
 
-namespace nav2_behavior_tree {
+namespace alliander_nav2 {
 
 /**
  * @brief A Behavior Tree condition node that checks the health of the GPS
@@ -118,12 +117,4 @@ class IsSystemHealthy : public BT::ConditionNode {
   uint8_t gps_status_;
 };
 
-}  // namespace nav2_behavior_tree
-
-// Register the BT node
-#include "behaviortree_cpp/bt_factory.h"
-
-BT_REGISTER_NODES(factory) {
-  factory.registerNodeType<nav2_behavior_tree::IsSystemHealthy>(
-      "IsSystemHealthy");
-}
+}  // namespace alliander_nav2

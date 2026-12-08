@@ -2,50 +2,64 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import L from "leaflet";
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Marker } from "react-leaflet";
+import { markerIcon } from "../map/Icons";
+import type { useWaypoints } from "./useWaypoints";
 import type { Waypoint } from "./waypoints";
-
-function waypointIcon(index: number, reached: boolean, current: boolean) {
-  const classes = [
-    "waypoint-marker",
-    reached && "reached",
-    current && "current",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return L.divIcon({
-    className: "",
-    html: `<div class="${classes}">${index + 1}</div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
-  });
-}
 
 export function WaypointMarker({
   index,
-  waypoint,
-  reached,
-  current,
-  onMove,
-  onRemove,
+  waypoint: wp,
+  waypoints,
 }: Readonly<{
   index: number;
   waypoint: Waypoint;
-  reached: boolean;
-  current: boolean;
-  onMove: (id: number, lat: number, lng: number) => void;
-  onRemove: (id: number) => void;
+  waypoints: ReturnType<typeof useWaypoints>;
 }>) {
+  const [isSelected, setSelected] = useState(false);
+
+  const markerPosition = useRef<[number, number] | null>(null);
+  const onRotateRef = useRef(waypoints.onRotate);
+
   const icon = useMemo(
-    () => waypointIcon(index, reached, current),
-    [index, reached, current],
+    () =>
+      markerIcon("waypoint", wp.rot, index, wp.reached, wp.current, isSelected),
+    [wp.rot, index, wp.reached, wp.current, isSelected],
   );
   const position = useMemo<[number, number]>(
-    () => [waypoint.lat, waypoint.lng],
-    [waypoint.lat, waypoint.lng],
+    () => [wp.lat, wp.lng],
+    [wp.lat, wp.lng],
   );
+
+  const handle_mouse_movement = useCallback(
+    (event: MouseEvent) => {
+      markerPosition.current ??= [event.clientX, event.clientY];
+      const delta_x = event.clientX - markerPosition.current[0];
+      const delta_y = event.clientY - markerPosition.current[1];
+      const rot = Math.atan2(delta_x, -delta_y);
+      onRotateRef.current(wp.id, rot);
+    },
+    [wp.id],
+  );
+
+  function start_mouse_tracking() {
+    markerPosition.current = null;
+    window.addEventListener("mousemove", handle_mouse_movement);
+  }
+
+  function stop_mouse_tracking() {
+    window.removeEventListener("mousemove", handle_mouse_movement);
+  }
+
+  function control_heading() {
+    setSelected(!isSelected);
+    if (isSelected) {
+      stop_mouse_tracking();
+    } else {
+      start_mouse_tracking();
+    }
+  }
 
   return (
     <Marker
@@ -55,9 +69,10 @@ export function WaypointMarker({
       eventHandlers={{
         dragend: (e) => {
           const latlng = e.target.getLatLng();
-          onMove(waypoint.id, latlng.lat, latlng.lng);
+          waypoints.onMove(wp.id, latlng.lat, latlng.lng);
         },
-        contextmenu: () => onRemove(waypoint.id),
+        click: () => control_heading(),
+        contextmenu: () => waypoints.onRemove(wp.id),
       }}
     />
   );

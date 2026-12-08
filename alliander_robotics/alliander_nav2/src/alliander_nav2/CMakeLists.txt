@@ -8,8 +8,7 @@ project(alliander_nav2)
 # CMake dependencies:
 find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)
-find_package(nav2_behavior_tree REQUIRED)
-find_package(nav2_msgs REQUIRED)
+find_package(behaviortree_cpp REQUIRED)
 find_package(alliander_interfaces REQUIRED)
 find_package(geographic_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
@@ -27,10 +26,6 @@ find_package(tf2_ros REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GEOGRAPHICLIB REQUIRED IMPORTED_TARGET geographiclib)
 
-add_library(bt_is_system_healthy_node SHARED
-  src/diagnostics_health_check.cpp
-)
-
 # Python package:
 ament_python_install_package(${PROJECT_NAME})
 
@@ -40,7 +35,13 @@ install(
   DESTINATION lib/${PROJECT_NAME}
 )
 
-# No-go zones executable
+# Shared folders:
+install(
+  DIRECTORY launch config
+  DESTINATION share/${PROJECT_NAME}
+)
+
+# keepout_zone_manager_node
 include_directories(include)
 add_executable(keepout_zone_manager src/keepout_zone_manager.cpp)
 target_include_directories(keepout_zone_manager PUBLIC
@@ -56,31 +57,8 @@ ament_target_dependencies(keepout_zone_manager
   tf2_ros
   alliander_interfaces
 )
-target_link_libraries(keepout_zone_manager 
-  PkgConfig::GEOGRAPHICLIB
-  ${OpenCV_LIBS})
-install(
-  TARGETS keepout_zone_manager
-  DESTINATION lib/${PROJECT_NAME}
-)
-
-# Shared folders:
-install(
-  DIRECTORY launch config
-  DESTINATION share/${PROJECT_NAME}
-)
-
-# bt_is_system_healthy_node
-ament_target_dependencies(bt_is_system_healthy_node
-  rclcpp
-  nav2_behavior_tree
-  diagnostic_msgs
-)
-target_compile_definitions(bt_is_system_healthy_node PRIVATE BT_PLUGIN_EXPORT)
-install(TARGETS bt_is_system_healthy_node
-  ARCHIVE DESTINATION lib
-  LIBRARY DESTINATION lib
-  RUNTIME DESTINATION bin
+target_link_libraries(keepout_zone_manager PkgConfig::GEOGRAPHICLIB ${OpenCV_LIBS})
+install(TARGETS keepout_zone_manager DESTINATION lib/${PROJECT_NAME}
 )
 
 # initialize_odometry_node
@@ -108,5 +86,17 @@ ament_target_dependencies(path_to_geopath_node
 )
 target_link_libraries(path_to_geopath_node PkgConfig::GEOGRAPHICLIB)
 install(TARGETS path_to_geopath_node DESTINATION lib/${PROJECT_NAME})
+
+# alliander_nav2_bt_nodes
+add_library(alliander_nav2_bt_nodes SHARED src/alliander_nav2_bt_nodes.cpp)
+target_include_directories(alliander_nav2_bt_nodes PRIVATE include)
+ament_target_dependencies(alliander_nav2_bt_nodes
+  behaviortree_cpp
+  rclcpp
+  geometry_msgs
+  diagnostic_msgs
+)
+target_compile_definitions(alliander_nav2_bt_nodes PRIVATE BT_PLUGIN_EXPORT)
+install(TARGETS alliander_nav2_bt_nodes LIBRARY DESTINATION lib)
 
 ament_package()

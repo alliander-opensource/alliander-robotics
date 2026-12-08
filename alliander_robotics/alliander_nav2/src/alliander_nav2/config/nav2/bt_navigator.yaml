@@ -17,4 +17,4 @@ bt_navigator:
       - compute_path_error_code
       - follow_path_error_code
     plugin_lib_names:
-    - bt_is_system_healthy_node
+    - alliander_nav2_bt_nodes

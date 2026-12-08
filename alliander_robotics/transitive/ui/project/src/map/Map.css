@@ -20,7 +20,7 @@ SPDX-License-Identifier: Apache-2.0
   font-size: 20px;
 }
 
-.waypoint-marker {
+.map-marker {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -35,10 +35,28 @@ SPDX-License-Identifier: Apache-2.0
   box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
 }
 
-.waypoint-marker.reached {
+.map-marker.heading {
+  position: absolute;
+  transform-origin: center;
+  border-top: 2px solid #d21919;
+  background-color: rgb(0 0 0 / 0%);
+}
+
+.map-marker.robot {
+  background: black;
+}
+
+.map-marker.reached {
   background: #757575;
 }
 
-.waypoint-marker.current {
+.map-marker.current {
   background: #2e7d32;
+}
+
+.map-marker.selected {
+  height: 100px;
+  width: 100px;
+  margin-left: -38px;
+  margin-top: -38px;
 }
