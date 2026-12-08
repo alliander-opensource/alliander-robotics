@@ -2,33 +2,37 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { useRos } from "../ros/ros";
+import type { Status } from "../status";
 import { downloadWaypoints, readWaypointsFile } from "./waypointIO";
-import type { Waypoint } from "./waypoints";
 import {
   addWaypoint,
   clearWaypoints,
   moveWaypoint,
   removeWaypoint,
   reorderWaypoint,
+  Waypoint,
 } from "./waypoints";
 
-export interface UseWaypoints {
-  waypoints: Waypoint[];
-  reached: Set<number>;
-  onAdd: (lat: number, lng: number) => void;
-  onRemove: (id: number) => void;
-  onMove: (id: number, lat: number, lng: number) => void;
-  onReorder: (id: number, direction: "up" | "down") => void;
-  onSave: () => void;
-  onLoad: (file: File) => Promise<void>;
-  onClear: () => void;
-  onReachedChange: (reached: Set<number>) => void;
-}
-
-export function UseWaypoints() {
+export function useWaypoints(ros: ReturnType<typeof useRos>, status: Status) {
   const [waypoints, setWaypoints] = useState<Waypoint[]>([]);
-  const [reached, setReached] = useState<Set<number>>(new Set());
+  const reachedCount = ros.subscriptions.reachedCount;
+
+  useEffect(() => {
+    for (let n = 0; n < waypoints.length; n++) {
+      if (status.mission === "idle") {
+        waypoints[n].setReached(false);
+        continue;
+      }
+      waypoints[n].setReached(n < reachedCount);
+      waypoints[n].setCurrent(n === reachedCount);
+    }
+  }, [reachedCount, waypoints, status.mission]);
+
+  const pendingWaypoints = () => {
+    return waypoints.filter((w) => !w.reached);
+  };
 
   const onAdd = (lat: number, lng: number) => {
     setWaypoints((wps) => addWaypoint(wps, lat, lng));
@@ -38,6 +42,11 @@ export function UseWaypoints() {
   };
   const onMove = (id: number, lat: number, lng: number) => {
     setWaypoints((wps) => moveWaypoint(wps, id, lat, lng));
+  };
+  const onRotate = (id: number, rot: number) => {
+    setWaypoints((wps) =>
+      wps.map((w) => (w.id === id ? new Waypoint(w.id, w.lat, w.lng, rot) : w)),
+    );
   };
   const onReorder = (id: number, direction: "up" | "down") => {
     setWaypoints((wps) => reorderWaypoint(wps, id, direction));
@@ -56,18 +65,16 @@ export function UseWaypoints() {
     setWaypoints((wps) => clearWaypoints(wps));
   };
 
-  const use_waypoints: UseWaypoints = {
+  return {
     waypoints,
-    reached,
+    pendingWaypoints,
     onAdd,
     onRemove,
+    onRotate,
     onMove,
     onReorder,
     onSave,
     onLoad,
     onClear,
-    onReachedChange: setReached,
   };
-
-  return use_waypoints;
 }

@@ -12,87 +12,100 @@ https://docs.nav2.org/behavior_trees/overview/detailed_behavior_tree_walkthrough
 
 Tree written out:
 MainTree
-└── RecoveryNode (NavigateRecovery) [retries: 6]
-    ├── PipelineSequence (NavigateWithReplanning)
-    │   ├── ControllerSelector
-    │   ├── PlannerSelector
-    │   ├── RateController (4 Hz)
-    │   │   └── RecoveryNode (ComputePathToPose) [retries: 20]
-    │   │       ├── ComputePathToPose
-    │   │       └── Wait (2s)
-    │   └── RecoveryNode (FollowPath) [retries: 1]
-    │       ├── ReactiveSequence (FollowPathWithGpsCheck)
-    |       |   ├── IsSystemHealthy (custom ConditionNode)
-    │       |   └── FollowPath
-    │       └── Sequence (Contextual Recovery, in case FollowPath fails)
-    │           ├── WouldAControllerRecoveryHelp?
-    │           └── ClearEntireCostmap (Local)
-    │
-    └── Sequence (Global Recovery Branch, in case PipelineSequence a.k.a. navigation fails)
-        ├── Fallback (If either says yes, proceed to ReactiveFallback)
-        │   ├── WouldAControllerRecoveryHelp?
-        │   └── WouldAPlannerRecoveryHelp?
+├── SetGoalCheckerAndStartLoop
+    ├── SetGoalChecker
+    └── RecoveryNode (NavigateRecovery) [retries: 6]
+        ├── PipelineSequence (NavigateWithReplanning)
+        │   ├── ControllerSelector
+        │   ├── PlannerSelector
+        │   ├── RateController (4 Hz)
+        │   │   └── RecoveryNode (ComputePathToPose) [retries: 20]
+        │   │       ├── ComputePathToPose
+        │   │       └── Wait (2s)
+        │   └── RecoveryNode (FollowPath) [retries: 1]
+        │       ├── ReactiveSequence (FollowPathWithGpsCheck)
+        |       |   ├── IsSystemHealthy (custom ConditionNode)
+        │       |   └── FollowPath
+        │       └── Sequence (Contextual Recovery, in case FollowPath fails)
+        │           ├── WouldAControllerRecoveryHelp?
+        │           └── ClearEntireCostmap (Local)
         │
-        └── ReactiveFallback (RecoveryFallback)
-            ├── GoalUpdated? (If yes, then exit recovery, else proceed to RoundRobin)
-            └── RoundRobin (RecoveryActions)
-                ├── Sequence (ClearingActions)
-                │   ├── ClearEntireCostmap (Local)
-                │   └── ClearEntireCostmap (Global)
-                ├── Spin (1.57 rad ≈ 90°)
-                ├── Wait (5s)
-                └── BackUp (0.30m @ 0.15 m/s)
+        └── Sequence (Global Recovery Branch, in case PipelineSequence a.k.a. navigation fails)
+            ├── Fallback (If either says yes, proceed to ReactiveFallback)
+            │   ├── WouldAControllerRecoveryHelp?
+            │   └── WouldAPlannerRecoveryHelp?
+            │
+            └── ReactiveFallback (RecoveryFallback)
+                ├── GoalUpdated? (If yes, then exit recovery, else proceed to RoundRobin)
+                └── RoundRobin (RecoveryActions)
+                    ├── Sequence (ClearingActions)
+                    │   ├── ClearEntireCostmap (Local)
+                    │   └── ClearEntireCostmap (Global)
+                    ├── Spin (1.57 rad ≈ 90°)
+                    ├── Wait (5s)
+                    └── BackUp (0.30m @ 0.15 m/s)
 -->
 <root BTCPP_format="4" main_tree_to_execute="MainTree">
     <BehaviorTree ID="MainTree">
-        <RecoveryNode number_of_retries="6" name="NavigateRecovery">
-            <PipelineSequence name="NavigateWithReplanning">
-                <ControllerSelector selected_controller="{selected_controller}"
-                    default_controller="FollowPath" topic_name="controller_selector" />
-                <PlannerSelector selected_planner="{selected_planner}" default_planner="GridBased"
-                    topic_name="planner_selector" />
-                <RateController hz="4.0">
-                    <RecoveryNode number_of_retries="20" name="ComputePathToPose">
-		        <ComputePathToPose goal="{goal}" path="{path}"
-			    planner_id="{selected_planner}"
-			    error_code_id="{compute_path_error_code}" />
-			<Wait wait_duration="2.0" />
-                    </RecoveryNode>
-                </RateController>
-                <RecoveryNode number_of_retries="1" name="FollowPath">
-                    <ReactiveSequence name="FollowPathWithGpsCheck">
-                        <IsSystemHealthy/>
-                        <FollowPath path="{path}" controller_id="{selected_controller}"
-                                    error_code_id="{follow_path_error_code}"/>
-                    </ReactiveSequence>
-                    <Sequence>
-                        <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}" />
-                        <ClearEntireCostmap name="ClearLocalCostmap-Context"
-                            service_name="local_costmap/clear_entirely_local_costmap" />
-                    </Sequence>
-                </RecoveryNode>
-            </PipelineSequence>
-            <Sequence>
-                <Fallback>
-                    <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}" />
-                    <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}" />
-                </Fallback>
-                <ReactiveFallback name="RecoveryFallback">
-                    <GoalUpdated />
-                    <RoundRobin name="RecoveryActions">
-                        <Sequence name="ClearingActions">
-                            <ClearEntireCostmap name="ClearLocalCostmap-Subtree"
+        <Sequence name="SetGoalCheckerAndStartLoop">
+            <Fallback name="SetGoalChecker">
+                <Sequence>
+                    <UseOrientation goal="{goal}" />
+                    <Script code="active_goal_checker:='pose_goal_checker'" />
+                </Sequence>
+                <Script code="active_goal_checker:='position_goal_checker'" />
+            </Fallback>
+            <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+                <PipelineSequence name="NavigateWithReplanning">
+                    <ControllerSelector selected_controller="{selected_controller}"
+                        default_controller="FollowPath" topic_name="controller_selector" />
+                    <PlannerSelector selected_planner="{selected_planner}"
+                        default_planner="GridBased"
+                        topic_name="planner_selector" />
+                    <RateController hz="4.0">
+                        <RecoveryNode number_of_retries="20" name="ComputePathToPose">
+                            <ComputePathToPose goal="{goal}" path="{path}"
+                                planner_id="{selected_planner}"
+                                error_code_id="{compute_path_error_code}" />
+                            <Wait wait_duration="2.0" />
+                        </RecoveryNode>
+                    </RateController>
+                    <RecoveryNode number_of_retries="1" name="FollowPath">
+                        <ReactiveSequence name="FollowPathWithGpsCheck">
+                            <IsSystemHealthy />
+                            <FollowPath path="{path}" controller_id="{selected_controller}"
+                                goal_checker_id="{active_goal_checker}"
+                                error_code_id="{follow_path_error_code}" />
+                        </ReactiveSequence>
+                        <Sequence>
+                            <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}" />
+                            <ClearEntireCostmap name="ClearLocalCostmap-Context"
                                 service_name="local_costmap/clear_entirely_local_costmap" />
-                            <ClearEntireCostmap name="ClearGlobalCostmap-Subtree"
-                                service_name="global_costmap/clear_entirely_global_costmap" />
                         </Sequence>
-                        <Spin spin_dist="1.57" error_code_id="{spin_error_code}" />
-                        <Wait wait_duration="5.0" />
-                        <BackUp backup_dist="0.30" backup_speed="0.15"
-                            error_code_id="{backup_code_id}" />
-                    </RoundRobin>
-                </ReactiveFallback>
-            </Sequence>
-        </RecoveryNode>
+                    </RecoveryNode>
+                </PipelineSequence>
+                <Sequence>
+                    <Fallback>
+                        <WouldAControllerRecoveryHelp error_code="{follow_path_error_code}" />
+                        <WouldAPlannerRecoveryHelp error_code="{compute_path_error_code}" />
+                    </Fallback>
+                    <ReactiveFallback name="RecoveryFallback">
+                        <GoalUpdated />
+                        <RoundRobin name="RecoveryActions">
+                            <Sequence name="ClearingActions">
+                                <ClearEntireCostmap name="ClearLocalCostmap-Subtree"
+                                    service_name="local_costmap/clear_entirely_local_costmap" />
+                                <ClearEntireCostmap name="ClearGlobalCostmap-Subtree"
+                                    service_name="global_costmap/clear_entirely_global_costmap" />
+                            </Sequence>
+                            <Spin spin_dist="1.57" error_code_id="{spin_error_code}" />
+                            <Wait wait_duration="5.0" />
+                            <BackUp backup_dist="0.30" backup_speed="0.15"
+                                error_code_id="{backup_code_id}" />
+                        </RoundRobin>
+                    </ReactiveFallback>
+                </Sequence>
+            </RecoveryNode>
+        </Sequence>
     </BehaviorTree>
 </root>
