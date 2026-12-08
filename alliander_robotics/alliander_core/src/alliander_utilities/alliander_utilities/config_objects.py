@@ -338,6 +338,24 @@ class Gripper(Platform):
     ip_address: str = "192.168.1.11"
     port: int = 502
 
+@dataclass
+class QBSoftHand(Platform):
+    """Configuration for a qb SoftHand connected over USB serial.
+
+    Attributes:
+        platform_type (str): Type identifier for the platform.
+        device_name (str): Serial device path for the hand.
+        baud_rate (int): Serial communication speed in bits per second.
+    """
+
+    platform_type: str = "QBSoftHand"
+    device_name: str = "/dev/ttyACM0"
+    baud_rate: int = 19200
+
+    def default_link_to_parent(self) -> str:
+        """Return the root link used to attach the hand to a parent."""
+        return "root_link"
+
 
 @dataclass
 class Arm(Platform):
@@ -524,6 +542,7 @@ class PlatformList(Config):
                 ChargingStation,
                 GPS,
                 Gripper,
+                QBSoftHand,
                 IMU,
                 Lidar,
                 Lift,
