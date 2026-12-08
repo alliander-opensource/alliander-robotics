@@ -13,19 +13,19 @@ import { useRos } from "../capabilities/RosTool";
 import type { TriggerResponse } from "../missionHelpers";
 import { toGeoPath } from "../missionHelpers";
 import type { Ros } from "../ros/ros";
-import type { useWaypoints } from "../waypoint/useWaypoints";
-import type { Waypoint } from "../waypoint/waypoints";
+import type { StatusInterface } from "../status";
+import type { Waypoint } from "../waypoint/Waypoint";
 import "./panels.css";
 
 export function MissionPanel({
   ros,
-  wp,
   status,
 }: Readonly<{
   ros: Ros;
-  wp: ReturnType<typeof useWaypoints>;
-  status: Status;
+  status: StatusInterface;
 }>) {
+  const wpm = status.waypointManager;
+  const waypoints = wpm.getWaypoints("route");
   const { ready, publish, callService } = useRos();
 
   const sendRoute = (route: Waypoint[]) => {
@@ -39,7 +39,7 @@ export function MissionPanel({
   };
 
   const onStart = () => {
-    sendRoute(wp.pendingWaypoints());
+    sendRoute(wpm.getPendingWaypoints("route"));
     status.setMission("running");
   };
 
@@ -53,7 +53,7 @@ export function MissionPanel({
       stopNav2();
       status.setMission("paused");
     } else {
-      sendRoute(wp.pendingWaypoints());
+      sendRoute(wpm.getPendingWaypoints("route"));
       status.setMission("running");
     }
   };
@@ -66,7 +66,7 @@ export function MissionPanel({
           variant="contained"
           onClick={onStart}
           disabled={
-            !ready || status.mission !== "idle" || wp.waypoints.length === 0
+            !ready || status.mission !== "idle" || waypoints.length === 0
           }
         >
           <PlayCircleFilledIcon />

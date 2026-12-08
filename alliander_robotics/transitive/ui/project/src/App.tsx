@@ -16,7 +16,6 @@ import { WaypointPanel } from "./panels/WaypointPanel";
 import { WindowsPanel } from "./panels/WindowsPanel";
 import { createRos } from "./ros/ros";
 import { Status } from "./status";
-import { useWaypoints } from "./waypoint/useWaypoints";
 
 const DEFAULT_DEVICE: Device = "simulation";
 
@@ -26,18 +25,16 @@ function App() {
 
   const status = Status();
   const ros = createRos(namespace);
-  const wp = useWaypoints(ros, status);
-
   // UI Components:
-  const map = <MapComponent status={status} ros={ros} wp={wp} />;
+  const map = <MapComponent status={status} ros={ros} />;
 
   // Panels:
   const devicePanel = <DevicePanel device={device} setDevice={setDevice} />;
   const windowsPanel = <WindowsPanel device={device} ros={ros} />;
   const statusPanel = <StatusPanel ros={ros} />;
   const controlPanel = <ControlPanel ros={ros} />;
-  const missionPanel = <MissionPanel ros={ros} wp={wp} status={status} />;
-  const waypointPanel = <WaypointPanel status={status} wp={wp} />;
+  const missionPanel = <MissionPanel ros={ros} status={status} />;
+  const waypointPanel = <WaypointPanel status={status} />;
   const dockPanel = <DockPanel status={status} />;
 
   // Sections:

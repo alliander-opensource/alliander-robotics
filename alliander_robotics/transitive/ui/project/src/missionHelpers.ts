@@ -3,7 +3,7 @@
 // # SPDX-License-Identifier: Apache-2.0
 
 import { Quaternion as QuaternionLib } from "quaternion";
-import type { Waypoint } from "./waypoint/waypoints";
+import type { Waypoint } from "./waypoint/Waypoint";
 
 export type Device = "simulation" | "lynx" | "panther" | "none";
 
@@ -77,11 +77,4 @@ export function headingFromQuaternion(q: Quaternion): number {
   heading_deg += 90; // Adjust for ROS east=zero
   heading_deg = (heading_deg + 360) % 360; // Normalize to [0, 360]
   return heading_deg;
-}
-
-export function pendingWaypoints(
-  waypoints: Waypoint[],
-  reached: Set<number>,
-): Waypoint[] {
-  return waypoints.filter((wp) => !reached.has(wp.id));
 }
