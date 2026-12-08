@@ -3,12 +3,13 @@
 // # SPDX-License-Identifier: Apache-2.0
 
 import L from "leaflet";
+import "./Waypoint.css";
 
-export type MarkerType = "robot" | "waypoint";
-export function markerIcon(
+export type MarkerType = "robot" | "waypoint" | "dock";
+export function WaypointMarkerIcon(
   type: MarkerType,
-  heading: number | null,
-  index: number | null = null,
+  heading: number | null = null,
+  label: string = "",
   reached: boolean = false,
   current: boolean = false,
   selected: boolean = false,
@@ -31,11 +32,11 @@ export function markerIcon(
       current && class_list.push("current");
       selected && class_list.push("selected");
       break;
+    case "dock":
+      selected && class_list.push("selected");
+      break;
   }
   const classes = class_list.filter(Boolean).join(" ");
-
-  // Define the label:
-  const label = index !== null ? index + 1 : "";
 
   // Return the Leaflet icon:
   return L.divIcon({

@@ -15,25 +15,24 @@ import Stack from "@mui/material/Stack";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
-import type { ChangeEvent } from "react";
-import { useRef } from "react";
+import { type ChangeEvent, useRef } from "react";
 import ButtonGroup from "react-bootstrap/esm/ButtonGroup";
 import Table from "react-bootstrap/esm/Table";
 import type { StatusInterface } from "../status";
-import type { UseWaypoints } from "../waypoint/useWaypoints";
+import { downloadWaypoints } from "../waypoint/waypointIO";
 import "./panels.css";
 
 export function WaypointPanel({
   status,
-  wp,
-}: Readonly<{ status: StatusInterface; wp: UseWaypoints }>) {
+}: Readonly<{ status: StatusInterface }>) {
+  const wpm = status.waypointManager;
+  const waypoints = wpm.getWaypoints("route");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const isEmpty = wp.waypoints.length === 0;
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      wp.onLoad(file);
+      await wpm.loadWaypointsFromFile("route", file);
     }
     e.target.value = "";
   };
@@ -55,8 +54,8 @@ export function WaypointPanel({
           <Button
             variant="contained"
             type="button"
-            onClick={wp.onSave}
-            disabled={isEmpty}
+            onClick={() => downloadWaypoints(waypoints)}
+            disabled={waypoints.length === 0}
           >
             <SaveIcon />
           </Button>
@@ -78,13 +77,11 @@ export function WaypointPanel({
             variant="contained"
             type="button"
             onClick={() => {
-              if (
-                window.confirm(`Clear all ${wp.waypoints.length} waypoints?`)
-              ) {
-                wp.onClear();
+              if (window.confirm(`Clear all ${waypoints.length} waypoints?`)) {
+                wpm.removeWaypoints("route");
               }
             }}
-            disabled={isEmpty}
+            disabled={waypoints.length === 0}
           >
             <DeleteIcon />
           </Button>
@@ -92,7 +89,7 @@ export function WaypointPanel({
       </div>
       <Table>
         <TableBody sx={{ "& .MuiTableCell-root": { padding: "0px 2px" } }}>
-          {wp.waypoints.map((w, i) => (
+          {waypoints.map((w, i) => (
             <TableRow key={w.id}>
               <TableCell component="th" scope="row">
                 {i + 1}
@@ -104,19 +101,22 @@ export function WaypointPanel({
                 <ButtonGroup>
                   <IconButton
                     type="button"
-                    onClick={() => wp.onReorder(w.id, "up")}
+                    onClick={() => wpm.reorderWaypoint(w, "up")}
                     disabled={i === 0}
                   >
                     <NorthIcon />
                   </IconButton>
                   <IconButton
                     type="button"
-                    onClick={() => wp.onReorder(w.id, "down")}
-                    disabled={i === wp.waypoints.length - 1}
+                    onClick={() => wpm.reorderWaypoint(w, "down")}
+                    disabled={i === waypoints.length - 1}
                   >
                     <SouthIcon />
                   </IconButton>
-                  <IconButton type="button" onClick={() => wp.onRemove(w.id)}>
+                  <IconButton
+                    type="button"
+                    onClick={() => wpm.removeWaypoint(w)}
+                  >
                     <CloseIcon />
                   </IconButton>
                 </ButtonGroup>

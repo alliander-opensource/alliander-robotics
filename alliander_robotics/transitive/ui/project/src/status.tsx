@@ -2,6 +2,7 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 import { useState } from "react";
+import { WaypointManager } from "./waypoint/WaypointManager";
 
 const missionStates = ["idle", "running", "paused"] as const;
 const panelStates = ["waypoints", "dock"] as const;
@@ -11,23 +12,22 @@ export interface StatusInterface {
   setMission: (value: (typeof missionStates)[number]) => void;
   panel: (typeof panelStates)[number];
   setPanel: (value: (typeof panelStates)[number]) => void;
-  dock: [number, number] | null;
-  setDock: (value: [number, number] | null) => void;
+  waypointManager: WaypointManager;
 }
 
 export function Status(): StatusInterface {
   const [mission, setMission] =
     useState<(typeof missionStates)[number]>("idle");
   const [panel, setPanel] = useState<(typeof panelStates)[number]>("waypoints");
-  const [dock, setDock] = useState<[number, number] | null>(null);
+
+  const waypointManager = WaypointManager();
 
   const status: StatusInterface = {
     mission,
     setMission,
     panel,
     setPanel,
-    dock,
-    setDock,
+    waypointManager,
   };
   return status;
 }

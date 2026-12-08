@@ -18,9 +18,9 @@ import {
 } from "react-leaflet";
 import type { Ros } from "../ros/ros";
 import type { StatusInterface } from "../status";
-import type { useWaypoints } from "../waypoint/useWaypoints";
-import { WaypointMarker } from "../waypoint/Waypoint";
-import { markerIcon } from "./Icons";
+import { Waypoint } from "../waypoint/Waypoint";
+import { WaypointMarker } from "../waypoint/WaypointMarker";
+import { WaypointMarkerIcon } from "../waypoint/WaypointMarkerIcon";
 import "./Map.css";
 
 const HOME: [number, number] = [52.06, 5.38];
@@ -84,35 +84,53 @@ function Controls({
 export function MapComponent({
   status,
   ros,
-  wp,
 }: Readonly<{
   status: StatusInterface;
   ros: Ros;
-  wp: ReturnType<typeof useWaypoints>;
 }>) {
-  // Route and plan:
-  const route: [number, number][] = wp.waypoints.map((w) => [w.lat, w.lng]);
-  const plan = ros.subscriptions.plan;
+  const wpm = status.waypointManager;
+
+  // Plan:
+  const plan = (
+    <Polyline
+      positions={ros.subscriptions.plan ?? []}
+      color="rgb(25, 255, 0)"
+    />
+  );
 
   // Robot:
   const position = ros.subscriptions.position;
   const icon_robot = useMemo(
-    () => markerIcon("robot", ros.subscriptions.heading),
+    () => WaypointMarkerIcon("robot", ros.subscriptions.heading),
     [ros.subscriptions.heading],
   );
-  const marker_robot = position ? (
+  const robot_marker = position ? (
     <Marker position={position} icon={icon_robot} pane={ROBOT_PANE} />
   ) : null;
 
   // Dock:
-  const marker_dock = status.dock ? <Marker position={status.dock} /> : null;
+  const dock_waypoint = wpm.getWaypoint("dock", 0);
+  const dock_marker = dock_waypoint ? (
+    <WaypointMarker status={status} waypoint={dock_waypoint} />
+  ) : null;
+
+  // Route:
+  const route_waypoints = wpm.getWaypoints("route");
+  const route_markers = route_waypoints.map((wp) => (
+    <WaypointMarker key={wp.id} status={status} waypoint={wp} />
+  ));
+  const route_polyline = (
+    <Polyline positions={route_waypoints.map((w) => [w.lat, w.lng])} />
+  );
 
   // Map click handler:
   const onClick = (lat: number, lng: number) => {
     if (status.panel === "waypoints") {
-      wp.onAdd(lat, lng);
+      wpm.addWaypoint(new Waypoint(lat, lng, null, "route"));
     } else if (status.panel === "dock") {
-      status.setDock([lat, lng]);
+      if (!wpm.getWaypoint("dock", 0)) {
+        wpm.addWaypoint(new Waypoint(lat, lng, null, "dock"));
+      }
     }
   };
 
@@ -125,13 +143,11 @@ export function MapComponent({
         maxZoom={MAX_ZOOM}
       />
       <RobotPane />
-      {route.length > 1 && <Polyline positions={route} />}
-      {plan && <Polyline positions={plan} color="rgb(25, 255, 0)" />}
-      {wp.waypoints.map((w, i) => (
-        <WaypointMarker key={w.id} index={i} waypoint={w} waypoints={wp} />
-      ))}
-      {marker_robot}
-      {marker_dock}
+      {plan}
+      {route_markers}
+      {route_polyline}
+      {robot_marker}
+      {dock_marker}
       <ClickToAdd onAdd={onClick} />
       <Controls position={position} />
     </MapContainer>
