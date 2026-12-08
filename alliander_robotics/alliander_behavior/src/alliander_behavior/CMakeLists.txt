@@ -15,6 +15,7 @@ find_package(btcpp_ros2_interfaces REQUIRED)
 
 # Behavior domain-specific dependencies
 find_package(alliander_interfaces REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
 find_package(geographic_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
@@ -26,7 +27,7 @@ find_package(std_srvs REQUIRED)
 # Define behaviors per domain.
 # This ensures that a BTree that doesn't need navigation
 # doesn't depend on navigation deps.
-set(COMMON_DEPS behaviortree_ros2 alliander_interfaces std_msgs std_srvs)
+set(COMMON_DEPS behaviortree_ros2 alliander_interfaces diagnostic_msgs std_msgs std_srvs)
 set(NAVIGATION_DEPS behaviortree_ros2 geographic_msgs geometry_msgs nav2_msgs robot_localization)
 set(POWER_DEPS behaviortree_ros2 sensor_msgs)
 
@@ -93,7 +94,7 @@ ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 # This tells another package what other dependencies are needed
 ament_export_dependencies(
   rclcpp rclcpp_action behaviortree_cpp behaviortree_ros2 btcpp_ros2_interfaces
-  alliander_interfaces geographic_msgs geometry_msgs nav2_msgs
+  alliander_interfaces diagnostic_msgs geographic_msgs geometry_msgs nav2_msgs
   robot_localization sensor_msgs std_msgs std_srvs)
 
 ament_package()
