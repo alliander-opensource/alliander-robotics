@@ -7,7 +7,7 @@ import { WaypointManager } from "./waypoint/WaypointManager";
 const missionStates = ["idle", "running", "paused"] as const;
 const panelStates = ["waypoints", "dock"] as const;
 
-export interface StatusInterface {
+export interface Status {
   namespace: string;
   mission: (typeof missionStates)[number];
   setMission: (value: (typeof missionStates)[number]) => void;
@@ -16,7 +16,7 @@ export interface StatusInterface {
   waypointManager: WaypointManager;
 }
 
-export function Status(): StatusInterface {
+export function Status(): Status {
   const namespace = "undefined";
   const [mission, setMission] =
     useState<(typeof missionStates)[number]>("idle");
@@ -24,7 +24,7 @@ export function Status(): StatusInterface {
 
   const waypointManager = WaypointManager();
 
-  const status: StatusInterface = {
+  const status: Status = {
     namespace,
     mission,
     setMission,

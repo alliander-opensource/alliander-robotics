@@ -8,13 +8,13 @@ import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import Table from "react-bootstrap/esm/Table";
 import type { Ros } from "../ros/ros";
-import type { StatusInterface } from "../status";
+import type { Status } from "../status";
 import "./panels.css";
 
 export function StatusPanel({
   ros,
   status,
-}: Readonly<{ ros: Ros; status: StatusInterface }>) {
+}: Readonly<{ ros: Ros; status: Status }>) {
   const wpm = status.waypointManager;
   const wp_robot = wpm.getWaypoint("robot", 0);
   const heading = wp_robot?.rot_str();

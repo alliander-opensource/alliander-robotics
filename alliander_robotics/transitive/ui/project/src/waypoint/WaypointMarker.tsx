@@ -4,7 +4,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Marker } from "react-leaflet";
-import type { StatusInterface } from "../status";
+import type { Status } from "../status";
 import type { Waypoint } from "./Waypoint";
 import type { WaypointManager } from "./WaypointManager";
 import { WaypointMarkerIcon } from "./WaypointMarkerIcon";
@@ -12,7 +12,7 @@ import { WaypointMarkerIcon } from "./WaypointMarkerIcon";
 export function WaypointMarker({
   status,
   wp,
-}: Readonly<{ status: StatusInterface; wp: Waypoint }>) {
+}: Readonly<{ status: Status; wp: Waypoint }>) {
   const wpm = status.waypointManager;
   const [control_heading, isSelected] = useHeading({ wpm, wp });
 

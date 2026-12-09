@@ -10,10 +10,10 @@ import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import ButtonGroup from "react-bootstrap/esm/ButtonGroup";
 import Table from "react-bootstrap/esm/Table";
-import type { StatusInterface } from "../status";
+import type { Status } from "../status";
 import "./panels.css";
 
-export function DockPanel({ status }: Readonly<{ status: StatusInterface }>) {
+export function DockPanel({ status }: Readonly<{ status: Status }>) {
   const wpm = status.waypointManager;
 
   const handle_click = () => {

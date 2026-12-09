@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { headingFromQuaternion } from "../missionHelpers";
-import type { StatusInterface } from "../status";
+import type { Status } from "../status";
 
 export interface Subscription {
   topic: string;
@@ -20,7 +20,7 @@ export interface Subscriptions {
   plan: [number, number][] | null;
 }
 
-export function Subscriptions(status: StatusInterface) {
+export function Subscriptions(status: Status) {
   const [time, setTime] = useState<number | null>(null);
   const [battery, setBattery] = useState<number | null>(null);
   const [estop, setEstop] = useState<boolean | null>(null);
