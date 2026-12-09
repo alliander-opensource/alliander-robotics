@@ -180,7 +180,7 @@ class BridgeConfig:
                 "ros_topic_name": f"/{ns}/imu/data",
                 "gz_topic_name": f"/{ns}/imu/data",
                 "ros_type_name": "sensor_msgs/msg/Imu",
-                "gz_type_name": "gz.msgs.Imu",
+                "gz_type_name": "gz.msgs.IMU",
                 "direction": "GZ_TO_ROS",
             }
         )
