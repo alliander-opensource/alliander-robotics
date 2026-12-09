@@ -60,6 +60,18 @@ class Diagnostics : public BaseDiagnostics {
     status_.name = config.name;
     status_.hardware_id = config.hardware_id;
 
+    RCLCPP_INFO(node_->get_logger(),
+                "Adding diagnostics\n"
+                " - name: %s\n"
+                " - hardware_id: %s\n"
+                " - topic: %s\n"
+                " - warning timeout: %u ms\n"
+                " - error timeout: %u ms\n"
+                " - stale timeout: %u ms",
+                config.name.c_str(), config.hardware_id.c_str(),
+                config.topic.c_str(), config.warning_timeout,
+                config.error_timeout, config.stale_timeout);
+
     sub_ = node_->create_subscription<T>(
         config.topic, rclcpp::SensorDataQoS(),
         [this](const typename T::SharedPtr msg) { callback(msg); });
@@ -118,6 +130,9 @@ class Diagnostics : public BaseDiagnostics {
  protected:
   void callback(const typename T::SharedPtr msg) {
     std::lock_guard<std::mutex> lock(mutex_);
+
+    RCLCPP_INFO_ONCE(node_->get_logger(), "%s diagnostics received.",
+                     status_.hardware_id.c_str());
 
     msg_received_ = true;
     // use steady_clock_ to keep force RCL_STEADY_TIME for each clock type

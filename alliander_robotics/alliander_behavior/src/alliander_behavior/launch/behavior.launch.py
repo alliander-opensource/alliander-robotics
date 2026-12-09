@@ -49,7 +49,7 @@ def launch_setup(context: LaunchContext) -> list:
     # Get all diagnostics topics
     print(f"Vehicle config: {vehicle_config}, childs: {vehicle_config.childs}")
     diagnostics = [
-        config.name or config.msg_type
+        f"{platform.namespace}_{config.name}"
         for platform in [vehicle_config, *vehicle_config.childs]
         for config in platform.diagnostic_configs
         if config.topic
