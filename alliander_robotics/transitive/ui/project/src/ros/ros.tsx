@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import type { StatusInterface } from "../status";
+import type { Status } from "../status";
 import { Publishers } from "./ros_publishers";
 import { Services } from "./ros_services";
 import type { Subscription } from "./ros_subscriptions";
@@ -15,7 +15,7 @@ export interface Ros {
   services: Services;
 }
 
-export function createRos(status: StatusInterface) {
+export function createRos(status: Status) {
   const { subscriptions, subscription_list } = Subscriptions(status);
   const { publishers } = Publishers(status.namespace);
   const { services } = Services(status.namespace);

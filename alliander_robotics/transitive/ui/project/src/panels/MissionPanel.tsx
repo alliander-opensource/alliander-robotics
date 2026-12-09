@@ -13,7 +13,7 @@ import { useRos } from "../capabilities/RosTool";
 import type { TriggerResponse } from "../missionHelpers";
 import { toGeoPath } from "../missionHelpers";
 import type { Ros } from "../ros/ros";
-import type { StatusInterface } from "../status";
+import type { Status } from "../status";
 import type { Waypoint } from "../waypoint/Waypoint";
 import "./panels.css";
 
@@ -22,7 +22,7 @@ export function MissionPanel({
   status,
 }: Readonly<{
   ros: Ros;
-  status: StatusInterface;
+  status: Status;
 }>) {
   const wpm = status.waypointManager;
   const waypoints = wpm.getWaypoints("route");

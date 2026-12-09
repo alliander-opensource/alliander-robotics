@@ -16,7 +16,7 @@ import {
   useMapEvents,
 } from "react-leaflet";
 import type { Ros } from "../ros/ros";
-import type { StatusInterface } from "../status";
+import type { Status } from "../status";
 import { Waypoint } from "../waypoint/Waypoint";
 import { WaypointMarker } from "../waypoint/WaypointMarker";
 import "./Map.css";
@@ -73,7 +73,7 @@ export function MapComponent({
   status,
   ros,
 }: Readonly<{
-  status: StatusInterface;
+  status: Status;
   ros: Ros;
 }>) {
   const wpm = status.waypointManager;

@@ -18,13 +18,13 @@ import TableRow from "@mui/material/TableRow";
 import { type ChangeEvent, useRef } from "react";
 import ButtonGroup from "react-bootstrap/esm/ButtonGroup";
 import Table from "react-bootstrap/esm/Table";
-import type { StatusInterface } from "../status";
+import type { Status } from "../status";
 import { downloadWaypoints } from "../waypoint/waypointIO";
 import "./panels.css";
 
 export function WaypointPanel({
   status,
-}: Readonly<{ status: StatusInterface }>) {
+}: Readonly<{ status: Status }>) {
   const wpm = status.waypointManager;
   const waypoints = wpm.getWaypoints("route");
   const fileInputRef = useRef<HTMLInputElement>(null);
