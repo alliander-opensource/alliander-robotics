@@ -94,8 +94,8 @@ export function WaypointPanel({
               <TableCell component="th" scope="row">
                 {i + 1}
               </TableCell>
-              <TableCell>{w.lat.toFixed(2)}</TableCell>
-              <TableCell>{w.lng.toFixed(2)}</TableCell>
+              <TableCell>{w.lat?.toFixed(2)}</TableCell>
+              <TableCell>{w.lng?.toFixed(2)}</TableCell>
               <TableCell>{w.rot_str()}</TableCell>
               <TableCell>
                 <ButtonGroup>

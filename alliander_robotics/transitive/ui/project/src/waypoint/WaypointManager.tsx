@@ -44,7 +44,8 @@ export function WaypointManager(): WaypointManager {
 
   const getPendingWaypoints = (group: string) => {
     const group_waypoints = getWaypoints(group);
-    return group_waypoints.filter((wp) => !wp.reached);
+    // TODO: Filter out waypoints that have been reached or completed.
+    return group_waypoints;
   };
 
   const getWaypoint = (group: string, index: number) => {

@@ -46,24 +46,28 @@ export interface TriggerResponse {
 }
 
 export function toGeoPath(waypoints: Waypoint[]): GeoPath {
-  return {
-    header: { frame_id: "map" },
-    poses: waypoints.map((wp) => ({
+  const geopath: GeoPath = {} as GeoPath;
+  geopath.header = { frame_id: "map" };
+  geopath.poses = [];
+  for (const wp of waypoints) {
+    if (!wp.lat || !wp.lng) continue;
+    const geoposestamped: GeoPoseStamped = {
       header: { frame_id: "map" },
       pose: {
         position: { latitude: wp.lat, longitude: wp.lng, altitude: 0 },
-        orientation: QuaternionFromHeading(wp.rot_deg()),
+        orientation: QuaternionFromHeading(wp.rot),
       },
-    })),
-  };
+    };
+    geopath.poses.push(geoposestamped);
+  }
+  return geopath;
 }
 
-export function QuaternionFromHeading(heading_deg: number | null): Quaternion {
-  if (heading_deg === null) {
+export function QuaternionFromHeading(heading_rad: number | null): Quaternion {
+  if (heading_rad === null) {
     return { x: 0, y: 0, z: 0, w: 0 }; // Send invalid quaternion (not a unit) when no orientation is specified
   }
-  heading_deg -= 90; // Adjust for ROS east=zero
-  let heading_rad = (heading_deg * Math.PI) / 180;
+  heading_rad -= Math.PI / 2; // Adjust for ROS east=zero
   heading_rad = -heading_rad; // The orientation is inverted (Z-axis up/down)
   const quaternion = QuaternionLib.fromEuler(heading_rad, 0, 0);
   return quaternion;
@@ -72,9 +76,7 @@ export function QuaternionFromHeading(heading_deg: number | null): Quaternion {
 export function headingFromQuaternion(q: Quaternion): number {
   const quaternion = new QuaternionLib(q.w, q.x, q.y, q.z);
   const angles = quaternion.toEuler();
-  const heading_rad = -angles[0]; // The orientation is inverted (Z-axis up/down)
-  let heading_deg = (heading_rad * 180) / Math.PI;
-  heading_deg += 90; // Adjust for ROS east=zero
-  heading_deg = (heading_deg + 360) % 360; // Normalize to [0, 360]
-  return heading_deg;
+  let heading_rad = -angles[0]; // The orientation is inverted (Z-axis up/down)
+  heading_rad += Math.PI / 2; // Adjust for ROS east=zero
+  return heading_rad;
 }

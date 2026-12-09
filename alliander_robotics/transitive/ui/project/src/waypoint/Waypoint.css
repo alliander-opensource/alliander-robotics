@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Alliander N. V.
 SPDX-License-Identifier: Apache-2.0
 */
 
-.map-marker {
+.waypoint-marker {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,26 +19,26 @@ SPDX-License-Identifier: Apache-2.0
   box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
 }
 
-.map-marker.heading {
+.waypoint-marker.heading {
   position: absolute;
   transform-origin: center;
   border-top: 2px solid #d21919;
   background-color: rgb(0 0 0 / 0%);
 }
 
-.map-marker.robot {
+.waypoint-marker.robot {
   background: black;
 }
 
-.map-marker.reached {
+.waypoint-marker.reached {
   background: #757575;
 }
 
-.map-marker.current {
+.waypoint-marker.current {
   background: #2e7d32;
 }
 
-.map-marker.selected {
+.waypoint-marker.selected {
   height: 100px;
   width: 100px;
   margin-left: -38px;
