@@ -1,6 +1,5 @@
-// # SPDX-FileCopyrightText: Alliander N. V.
-//
-// # SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Alliander N. V.
+// SPDX-License-Identifier: Apache-2.0
 
 #ifndef BASE_DIAGNOSTICS_HPP_
 #define BASE_DIAGNOSTICS_HPP_
@@ -17,39 +16,65 @@
  * @brief Configuration for a diagnostics instance.
  */
 struct DiagnosticsConfig {
+  /// Name of the diagnostic component.
   std::string name;
+
+  /// Identifier of the associated hardware.
   std::string hardware_id;
-  /// Topic name of the topic to diagnose
+
+  /// Topic to subscribe to for diagnostics.
   std::string topic;
 
-  /// Escalation timeouts [warning, error, stale] in milliseconds
+  /// Timeout before reporting a warning, in milliseconds.
   uint32_t warning_timeout;
+
+  /// Timeout before reporting an error, in milliseconds.
   uint32_t error_timeout;
+
+  /// Timeout before reporting a stale status, in milliseconds.
   uint32_t stale_timeout;
 };
 
 /**
- * @brief Base class for diagnostic modules.
+ * @brief Base interface for diagnostic modules.
  *
- * This class provides a common interface for evaluating and reporting
- * diagnostic status of a component. Derived classes implement the
- * evaluate() function to update the diagnostic status based on
- * monitored data.
+ * Provides a common interface for evaluating diagnostics and retrieving
+ * their current status, independent of the monitored message type.
  */
 class BaseDiagnostics {
  public:
   virtual ~BaseDiagnostics() = default;
+
+  /**
+   * @brief Evaluate the current diagnostic status.
+   * @param now Current time used for evaluating diagnostics.
+   */
   virtual void evaluate(rclcpp::Time now) = 0;
+
+  /**
+   * @brief Retrieve the current diagnostic status.
+   * @return Copy of the diagnostic status message.
+   */
   virtual diagnostic_msgs::msg::DiagnosticStatus get_status() = 0;
 };
 
+/**
+ * @brief Generic diagnostics implementation for ROS 2 topics.
+ *
+ * Monitors message reception and evaluates the time since the last
+ * received message against configurable escalation timeouts.
+ * Derived classes can implement additional message-specific checks
+ * by overriding processMessage().
+ *
+ * @tparam T ROS 2 message type to monitor.
+ */
 template <typename T>
 class Diagnostics : public BaseDiagnostics {
  public:
   /**
-   * @brief Construct a Diagnostics instance.
-   * @param name Name of the diagnostic component.
-   * @param hardware_id Identifier of the associated hardware.
+   * @brief Construct a diagnostics instance and subscribe to its topic.
+   * @param node ROS 2 node used for subscriptions and logging.
+   * @param config Configuration containing topic, identifiers and timeouts.
    */
   Diagnostics(rclcpp::Node::SharedPtr node, const DiagnosticsConfig& config)
       : BaseDiagnostics(),
@@ -79,15 +104,23 @@ class Diagnostics : public BaseDiagnostics {
 
   /**
    * @brief Evaluate the monitored data and update the diagnostic status.
-   * @param now current time.
+   * @param now Current time used for evaluating diagnostics.
    */
-  void evaluate(rclcpp::Time now) override { evaluateDiagnostics(now); };
+  void evaluate(rclcpp::Time now) override { evaluateDiagnostics(now); }
 
+  /**
+   * @brief Evaluate message reception timeouts and update the status.
+   *
+   * Reports STALE if no message has been received or the stale timeout
+   * is exceeded. Otherwise, escalates through ERROR, WARN and OK
+   * based on the configured timeouts.
+   *
+   * @param now Current time used for evaluating diagnostics.
+   */
   void evaluateDiagnostics(rclcpp::Time now) {
     std::lock_guard<std::mutex> lock(mutex_);
 
     if (!msg_received_) {
-      // Never received data
       status_.level = diagnostic_msgs::msg::DiagnosticStatus::STALE;
       status_.message = "No data received";
       return;
@@ -106,21 +139,19 @@ class Diagnostics : public BaseDiagnostics {
                         std::to_string(since_last.seconds()) +
                         " seconds since last)";
     } else if (since_last > warning_timeout_) {
-      // No data received in time
       status_.level = diagnostic_msgs::msg::DiagnosticStatus::WARN;
       status_.message = "Warning: message timeout (" +
                         std::to_string(since_last.seconds()) +
                         " seconds since last)";
     } else {
-      // GPS data is OK
       status_.level = diagnostic_msgs::msg::DiagnosticStatus::OK;
       status_.message = "Message rate OK";
     }
   }
 
   /**
-   * @brief Get the current diagnostic status.
-   * @return Copy of the diagnostic status message.
+   * @brief Retrieve the current diagnostic status.
+   * @return Thread-safe copy of the diagnostic status message.
    */
   diagnostic_msgs::msg::DiagnosticStatus get_status() override {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -128,6 +159,14 @@ class Diagnostics : public BaseDiagnostics {
   }
 
  protected:
+  /**
+   * @brief Process an incoming message and update reception information.
+   *
+   * Records the reception time using a steady clock and invokes
+   * processMessage() for additional message-specific diagnostics.
+   *
+   * @param msg Received ROS 2 message.
+   */
   void callback(const typename T::SharedPtr msg) {
     std::lock_guard<std::mutex> lock(mutex_);
 
@@ -135,39 +174,54 @@ class Diagnostics : public BaseDiagnostics {
                      status_.hardware_id.c_str());
 
     msg_received_ = true;
-    // use steady_clock_ to keep force RCL_STEADY_TIME for each clock type
-    // otherwise, sim messages may use RCL_SYSTEM_TIME, while the
-    // latest_msg_time_ is RCL_ROS_TIME
+
+    // Use a steady clock to avoid mixing ROS and system time.
     latest_msg_time_ = steady_clock_.now();
 
     processMessage(*msg);
   }
 
-  // Parent function already locks mutex_, derived implementations should not
-  // re-lock. (known from experience)
-  virtual void processMessage(const T&) {
-    // Default implementation: no additional diagnostics
-  };
+  /**
+   * @brief Perform additional message-specific diagnostic checks.
+   *
+   * Can be overridden by derived classes to evaluate message contents.
+   * Called with mutex_ already locked; implementations must not
+   * acquire the same mutex again.
+   *
+   * @param msg Received message to evaluate.
+   */
+  virtual void processMessage(const T& msg) {
+    // Default implementation: no additional diagnostics.
+  }
 
   /// Current diagnostic status message.
   diagnostic_msgs::msg::DiagnosticStatus status_;
 
+  /// ROS 2 node used for subscriptions and logging.
   rclcpp::Node::SharedPtr node_;
+
+  /// Subscription to the monitored topic.
   typename rclcpp::Subscription<T>::SharedPtr sub_;
+
+  /// Steady clock used for message reception timestamps.
   rclcpp::Clock steady_clock_{RCL_STEADY_TIME};
+
+  /// Timestamp of the most recently received message.
   rclcpp::Time latest_msg_time_{0, 0, RCL_STEADY_TIME};
+
+  /// Whether at least one message has been received.
   bool msg_received_{false};
 
-  /// Mutex protecting access to the status message.
+  /// Mutex protecting diagnostic state and message processing.
   std::mutex mutex_;
 
-  /// Escalation timeout until status level should become a warning
+  /// Maximum message age before reporting a warning.
   rclcpp::Duration warning_timeout_;
 
-  /// Escalation timeout until status level should become an error
+  /// Maximum message age before reporting an error.
   rclcpp::Duration error_timeout_;
 
-  /// Escalation timeout until status level should become stale
+  /// Maximum message age before reporting a stale status.
   rclcpp::Duration stale_timeout_;
 };
 

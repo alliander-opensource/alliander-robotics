@@ -27,6 +27,10 @@ class GpsDiagnostics : public Diagnostics<sensor_msgs::msg::NavSatFix> {
   GpsDiagnostics(rclcpp::Node::SharedPtr node, const DiagnosticsConfig& config);
 
  protected:
+  /**
+   * @brief Evaluate GPS-specific diagnostics from a received message.
+   * @param msg GPS message to evaluate.
+   */
   void processMessage(const sensor_msgs::msg::NavSatFix& msg) override;
 
  private:
