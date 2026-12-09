@@ -107,7 +107,7 @@ class Child(Config):
         namespace (str): namespace of the child platform.
         link (str): link name of the child platform that connects to the parent.
         connects_to (str): parent platform to connect to.
-        diagnostic_config (list[DiagnosticConfig]): config for diagnostics topics.
+        diagnostic_configs (list[DiagnosticConfig]): configs for diagnostics topics.
     """
 
     platform_type: str = ""
@@ -475,6 +475,7 @@ class Camera(Platform):
     Attributes:
         platform_type (str): Type identifier for the platform.
         simulate_high_resolution (bool): Whether to simulate high resolution (RGB only) or full RGBD on lower resolutions.
+        diagnostic_config (DiagnosticConfig): diagnostics config for the compressed color image topic.
     """
 
     platform_type: str = "Camera"
@@ -497,6 +498,7 @@ class ThermalCamera(Platform):
 
     Attributes:
         platform_type (str): Type identifier for the platform.
+        diagnostic_config (DiagnosticConfig): diagnostics config for the compressed thermal image topic.
     """
 
     platform_type: str = "ThermalCamera"
@@ -520,6 +522,7 @@ class Lidar(Platform):
         platform_type (str): Type identifier for the platform.
         ip_address (str): IP address of the Lidar sensor.
         ip_udp_destination (str): Destination IP address for Lidar data.
+        diagnostic_config (DiagnosticConfig): diagnostics config for the pointcloud topic.
     """
 
     platform_type: str = "Lidar"
@@ -557,8 +560,8 @@ class GPS(Platform):
         usb_device (str): USB serial name (e.g. PANTHER), to be set by the ublox_serial.py script.
         operation_mode (Literal["fb_base", "fb_rover", "mb_base", "mb_rover", "rover"]): Operation mode of the GPS receiver.
         device_family (Literal["F9P", "F9R", "X20P"]): U-Blox chip device family.
-        diagnostic_config (DiagnosticConfig): Diagnostics of the GPS fix topic.
         ntrip_config (NtripConfig): NTRIP configuration for the GPS platform.
+        diagnostic_config (DiagnosticConfig): diagnostics config for the GPS fix topic.
     """
 
     platform_type: str = "GPS"
@@ -588,7 +591,7 @@ class IMU(Platform):
     Attributes:
         platform_type (str): Type identifier for the platform.
         usb_device (str): USB device path, e.g. /dev/imu.
-        diagnostic_config (DiagnosticConfig): Diagnostics of the IMU data topic.
+        diagnostic_config (DiagnosticConfig): diagnostics config for the IMU topic.
     """
 
     platform_type: str = "IMU"
