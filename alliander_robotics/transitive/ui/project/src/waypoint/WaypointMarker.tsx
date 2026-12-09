@@ -11,55 +11,37 @@ import { WaypointMarkerIcon } from "./WaypointMarkerIcon";
 
 export function WaypointMarker({
   status,
-  waypoint,
-}: Readonly<{
-  status: StatusInterface;
-  waypoint: Waypoint;
-}>) {
+  wp,
+}: Readonly<{ status: StatusInterface; wp: Waypoint }>) {
   const wpm = status.waypointManager;
-  const [control_heading, isSelected] = useHeading({
-    wpm: wpm,
-    wp: waypoint,
-  });
+  const [control_heading, isSelected] = useHeading({ wpm, wp });
 
-  const index = wpm.getIndex(waypoint);
-  let label = "";
-  let click_function: (() => void) | undefined;
+  const icon = WaypointMarkerIcon(wpm, wp, isSelected);
+  let zindex = 0;
+  let draggable = true;
+  const click_function = control_heading;
 
-  switch (waypoint.group) {
-    case "dock":
-      label = "🏠";
-      click_function = control_heading;
-      break;
-    case "route":
-      label = `${index}`;
-      click_function = control_heading;
-      break;
+  if (wp.group === "robot") {
+    zindex = 1000; // Use increments of 1000
+    draggable = false;
   }
 
-  const icon = WaypointMarkerIcon(
-    "dock",
-    waypoint.rot,
-    label,
-    false,
-    false,
-    isSelected,
-  );
-
+  if (wp.lat === null || wp.lng === null) return null;
   const marker = (
     <Marker
-      position={[waypoint.lat, waypoint.lng]}
+      position={[wp.lat, wp.lng]}
       icon={icon}
-      draggable
+      zIndexOffset={zindex}
+      draggable={draggable}
       eventHandlers={{
         dragend: (e) => {
           const latlng = e.target.getLatLng();
-          waypoint.lat = latlng.lat;
-          waypoint.lng = latlng.lng;
-          wpm.updateWaypoint(waypoint);
+          wp.lat = latlng.lat;
+          wp.lng = latlng.lng;
+          wpm.updateWaypoint(wp);
         },
         click: click_function,
-        contextmenu: () => wpm.removeWaypoint(waypoint),
+        contextmenu: () => wpm.removeWaypoint(wp),
       }}
     />
   );
@@ -101,8 +83,7 @@ function useHeading({
       markerPosition.current ??= [event.clientX, event.clientY];
       const delta_x = event.clientX - markerPosition.current[0];
       const delta_y = event.clientY - markerPosition.current[1];
-
-      wp.setRotation(Math.atan2(delta_x, -delta_y));
+      wp.rot = Math.atan2(delta_x, -delta_y);
       wpm_ref.current.updateWaypoint(wp);
     },
     [wp],

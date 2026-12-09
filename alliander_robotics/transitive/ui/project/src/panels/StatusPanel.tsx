@@ -8,9 +8,17 @@ import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import Table from "react-bootstrap/esm/Table";
 import type { Ros } from "../ros/ros";
+import type { StatusInterface } from "../status";
 import "./panels.css";
 
-export function StatusPanel({ ros }: Readonly<{ ros: Ros }>) {
+export function StatusPanel({
+  ros,
+  status,
+}: Readonly<{ ros: Ros; status: StatusInterface }>) {
+  const wpm = status.waypointManager;
+  const wp_robot = wpm.getWaypoint("robot", 0);
+  const heading = wp_robot?.rot_str();
+
   return (
     <Card className="panelRow">
       <div className="sectionTitle">Status</div>
@@ -30,9 +38,7 @@ export function StatusPanel({ ros }: Readonly<{ ros: Ros }>) {
           </TableRow>
           <TableRow>
             <TableCell>Heading:</TableCell>
-            <TableCell>
-              {`${String(ros.subscriptions.heading?.toFixed(0))}°`}
-            </TableCell>
+            <TableCell>{heading}</TableCell>
           </TableRow>
         </TableBody>
       </Table>

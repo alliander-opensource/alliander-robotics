@@ -6,37 +6,21 @@ let nextId = 0;
 
 export class Waypoint {
   readonly id: number;
-  lat: number;
-  lng: number;
-  rot: number | null;
   group: string | null;
-  index: number | null = null;
-
-  reached: boolean = false;
-  current: boolean = false;
+  lat: number | null;
+  lng: number | null;
+  rot: number | null;
 
   constructor(
-    lat: number,
-    lng: number,
+    group: string,
+    lat: number | null = null,
+    lng: number | null = null,
     rot: number | null = null,
-    group: string | null = null,
   ) {
     this.id = nextId++;
+    this.group = group;
     this.lat = lat;
     this.lng = lng;
-    this.rot = rot;
-    this.group = group;
-  }
-
-  setReached(reached: boolean) {
-    this.reached = reached;
-  }
-
-  setCurrent(current: boolean) {
-    this.current = current;
-  }
-
-  setRotation(rot: number) {
     this.rot = rot;
   }
 

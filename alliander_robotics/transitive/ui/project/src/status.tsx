@@ -8,6 +8,7 @@ const missionStates = ["idle", "running", "paused"] as const;
 const panelStates = ["waypoints", "dock"] as const;
 
 export interface StatusInterface {
+  namespace: string;
   mission: (typeof missionStates)[number];
   setMission: (value: (typeof missionStates)[number]) => void;
   panel: (typeof panelStates)[number];
@@ -16,6 +17,7 @@ export interface StatusInterface {
 }
 
 export function Status(): StatusInterface {
+  const namespace = "undefined";
   const [mission, setMission] =
     useState<(typeof missionStates)[number]>("idle");
   const [panel, setPanel] = useState<(typeof panelStates)[number]>("waypoints");
@@ -23,6 +25,7 @@ export function Status(): StatusInterface {
   const waypointManager = WaypointManager();
 
   const status: StatusInterface = {
+    namespace,
     mission,
     setMission,
     panel,

@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { headingFromQuaternion } from "../missionHelpers";
+import type { StatusInterface } from "../status";
 
 export interface Subscription {
   topic: string;
@@ -15,20 +16,18 @@ export interface Subscriptions {
   time: number | null;
   battery: number | null;
   estop: boolean | null;
-  position: [number, number] | null;
-  heading: number | null;
   reachedCount: number;
   plan: [number, number][] | null;
 }
 
-export function Subscriptions(namespace: string) {
+export function Subscriptions(status: StatusInterface) {
   const [time, setTime] = useState<number | null>(null);
   const [battery, setBattery] = useState<number | null>(null);
   const [estop, setEstop] = useState<boolean | null>(null);
-  const [position, setPosition] = useState<[number, number] | null>(null);
-  const [heading, setHeading] = useState<number | null>(null);
   const [reachedCount, setReachedCount] = useState<number>(0);
   const [plan, setPlan] = useState<[number, number][] | null>(null);
+
+  const wpm = status.waypointManager;
 
   const subscription_list: Subscription[] = [
     {
@@ -41,7 +40,7 @@ export function Subscriptions(namespace: string) {
       },
     },
     {
-      topic: `/${namespace}/battery/battery_status`,
+      topic: `/${status.namespace}/battery/battery_status`,
       fields: ["/percentage"],
       callback: (data: any) => {
         if (data && data.length >= 1) {
@@ -50,7 +49,7 @@ export function Subscriptions(namespace: string) {
       },
     },
     {
-      topic: `/${namespace}/hardware/e_stop`,
+      topic: `/${status.namespace}/hardware/e_stop`,
       fields: ["/data"],
       callback: (data: any) => {
         console.log("E-Stop data received:", data);
@@ -60,11 +59,13 @@ export function Subscriptions(namespace: string) {
       },
     },
     {
-      topic: `/${namespace}/odometry/global`,
+      topic: `/${status.namespace}/odometry/global`,
       fields: ["/pose/pose/orientation"],
       callback: (data: any) => {
-        setHeading(headingFromQuaternion(data[0]));
-        console.log("Heading: ", heading);
+        const wp = wpm.getWaypoint("robot", 0);
+        if (!wp) return;
+        wp.rot = headingFromQuaternion(data[0]);
+        wpm.updateWaypoint(wp);
       },
     },
     {
@@ -72,12 +73,16 @@ export function Subscriptions(namespace: string) {
       fields: ["/latitude", "/longitude"],
       callback: (data: any) => {
         if (data && data.length >= 2) {
-          setPosition([data[0], data[1]]);
+          const wp = wpm.getWaypoint("robot", 0);
+          if (!wp) return;
+          wp.lat = data[0];
+          wp.lng = data[1];
+          wpm.updateWaypoint(wp);
         }
       },
     },
     {
-      topic: `/${namespace}/nav2_manager/reached_count`,
+      topic: `/${status.namespace}/nav2_manager/reached_count`,
       fields: ["/data"],
       callback: (data: any) => {
         if (data && data.length >= 1) {
@@ -86,7 +91,7 @@ export function Subscriptions(namespace: string) {
       },
     },
     {
-      topic: `/${namespace}/plan_gps`,
+      topic: `/${status.namespace}/plan_gps`,
       fields: ["/poses"],
       callback: (data: any) => {
         const plan: [number, number][] = [];
@@ -107,8 +112,6 @@ export function Subscriptions(namespace: string) {
     time,
     battery,
     estop,
-    position,
-    heading,
     reachedCount,
     plan,
   };

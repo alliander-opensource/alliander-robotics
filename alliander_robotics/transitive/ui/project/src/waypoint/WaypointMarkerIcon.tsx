@@ -3,40 +3,37 @@
 // # SPDX-License-Identifier: Apache-2.0
 
 import L from "leaflet";
+import type { Waypoint } from "./Waypoint";
 import "./Waypoint.css";
+import type { WaypointManager } from "./WaypointManager";
 
-export type MarkerType = "robot" | "waypoint" | "dock";
 export function WaypointMarkerIcon(
-  type: MarkerType,
-  heading: number | null = null,
-  label: string = "",
-  reached: boolean = false,
-  current: boolean = false,
-  selected: boolean = false,
+  wpm: WaypointManager,
+  wp: Waypoint,
+  selected: boolean,
 ) {
-  // Define heading marker:
-  const heading_unit = type === "robot" ? "deg" : "rad";
-  const heading_marker =
-    heading !== null
-      ? `<div class="map-marker heading" style="transform: rotate(${heading}${heading_unit})"></div>`
-      : "";
+  const class_list = ["waypoint-marker"];
+  selected && class_list.push("selected");
+  let label = "";
 
-  // Define CSS classes:
-  const class_list = ["map-marker"];
-  switch (type) {
+  switch (wp.group) {
     case "robot":
       class_list.push("robot");
       break;
-    case "waypoint":
-      reached && class_list.push("reached");
-      current && class_list.push("current");
-      selected && class_list.push("selected");
+    case "route":
+      label = `${wpm.getIndex(wp)}`;
       break;
     case "dock":
-      selected && class_list.push("selected");
+      label = "🏠";
       break;
   }
+
   const classes = class_list.filter(Boolean).join(" ");
+  const heading = wp.rot;
+  const heading_marker =
+    heading !== null
+      ? `<div class="waypoint-marker heading" style="transform: rotate(${heading}rad)"></div>`
+      : "";
 
   // Return the Leaflet icon:
   return L.divIcon({
