@@ -48,6 +48,9 @@ class JointStateSimulatorTest : public ::testing::Test {
   /** @brief Shut down the process-wide ROS 2 client library. */
   static void TearDownTestSuite() { rclcpp::shutdown(); }
 
+  /** @brief Ensure any temporary directory is removed even if SetUp throws. */
+  ~JointStateSimulatorTest() override { cleanup_temp_dir(); }
+
   /**
    * @brief Create the isolated URDF and all ROS 2 test objects.
    *
@@ -57,9 +60,13 @@ class JointStateSimulatorTest : public ::testing::Test {
   void SetUp() override {
     const uint64_t test_id = next_test_id_++;
     const std::string suffix = std::to_string(test_id);
-    std::string temp_dir_template = (std::filesystem::temp_directory_path() /
-                                     "qbhand_simulator_test_XXXXXX")
-                                        .string();
+    const char* home_dir = std::getenv("HOME");
+    const std::filesystem::path base_dir =
+        (home_dir != nullptr && home_dir[0] != '\0')
+            ? std::filesystem::path(home_dir)
+            : std::filesystem::current_path();
+    std::string temp_dir_template =
+        (base_dir / "qbhand_simulator_test_XXXXXX").string();
     const char* created_temp_dir = ::mkdtemp(temp_dir_template.data());
     if (created_temp_dir == nullptr) {
       throw std::system_error(errno, std::generic_category(), "mkdtemp");
@@ -131,8 +138,16 @@ class JointStateSimulatorTest : public ::testing::Test {
     client_node_.reset();
     simulator_.reset();
     executor_.reset();
-    std::error_code error;
-    std::filesystem::remove_all(temp_dir_, error);
+    cleanup_temp_dir();
+  }
+
+  /** @brief Remove the temporary test directory if it exists. */
+  void cleanup_temp_dir() {
+    if (!temp_dir_.empty()) {
+      std::error_code error;
+      std::filesystem::remove_all(temp_dir_, error);
+      temp_dir_.clear();
+    }
   }
 
   /**

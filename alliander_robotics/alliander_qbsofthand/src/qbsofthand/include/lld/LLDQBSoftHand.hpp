@@ -18,7 +18,7 @@
  * changes through a callback.
  */
 class LLDQBSoftHand : public IQBSoftHandIndustry {
- public:
+public:
   /**
    * @brief Construct a new LLDQBSoftHand object
    * @throws std::runtime_error if the qb SoftHand Industry API fails to
@@ -136,7 +136,7 @@ class LLDQBSoftHand : public IQBSoftHandIndustry {
   int8_t wait_for_target_reached(double threshold = 0.1,
                                  double timeout_sec = 10.0) override;
 
- private:
+private:
   /**
    * @brief Set the closure of the qb SoftHand Industry
    *
