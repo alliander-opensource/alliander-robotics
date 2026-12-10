@@ -22,9 +22,7 @@ import type { Status } from "../status";
 import { downloadWaypoints } from "../waypoint/waypointIO";
 import "./panels.css";
 
-export function WaypointPanel({
-  status,
-}: Readonly<{ status: Status }>) {
+export function RoutePanel({ status }: Readonly<{ status: Status }>) {
   const wpm = status.waypointManager;
   const waypoints = wpm.getWaypoints("route");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -38,18 +36,18 @@ export function WaypointPanel({
   };
 
   const handle_click = () => {
-    status.setPanel("waypoints");
+    status.setPanel("route");
   };
 
   const classes = ["panelRow"];
-  if (status.panel === "waypoints") {
+  if (status.panel === "route") {
     classes.push("selected");
   }
 
   return (
     <Card className={classes.join(" ")} onClick={handle_click}>
       <div>
-        <div className="sectionTitle">Waypoints</div>
+        <div className="sectionTitle">Route</div>
         <Stack direction="row" spacing={1}>
           <Button
             variant="contained"
