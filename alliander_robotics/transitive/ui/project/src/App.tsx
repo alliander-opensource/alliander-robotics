@@ -11,8 +11,8 @@ import { ControlPanel } from "./panels/ControlPanel";
 import { DevicePanel } from "./panels/DevicePanel";
 import { DockPanel } from "./panels/DockPanel";
 import { MissionPanel } from "./panels/MissionPanel";
+import { RoutePanel } from "./panels/RoutePanel";
 import { StatusPanel } from "./panels/StatusPanel";
-import { WaypointPanel } from "./panels/WaypointPanel";
 import { WindowsPanel } from "./panels/WindowsPanel";
 import { createRos } from "./ros/ros";
 import { Status } from "./status";
@@ -43,7 +43,7 @@ function App() {
   const statusPanel = <StatusPanel ros={ros} status={status} />;
   const controlPanel = <ControlPanel ros={ros} />;
   const missionPanel = <MissionPanel ros={ros} status={status} />;
-  const waypointPanel = <WaypointPanel status={status} />;
+  const waypointPanel = <RoutePanel status={status} />;
   const dockPanel = <DockPanel status={status} />;
 
   // Sections:

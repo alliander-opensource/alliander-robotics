@@ -5,7 +5,7 @@ import { useState } from "react";
 import { WaypointManager } from "./waypoint/WaypointManager";
 
 const missionStates = ["idle", "running", "paused"] as const;
-const panelStates = ["waypoints", "dock"] as const;
+const panelStates = ["route", "dock"] as const;
 
 export interface Status {
   namespace: string;
@@ -20,7 +20,7 @@ export function Status(): Status {
   const namespace = "undefined";
   const [mission, setMission] =
     useState<(typeof missionStates)[number]>("idle");
-  const [panel, setPanel] = useState<(typeof panelStates)[number]>("waypoints");
+  const [panel, setPanel] = useState<(typeof panelStates)[number]>("route");
 
   const waypointManager = WaypointManager();
 

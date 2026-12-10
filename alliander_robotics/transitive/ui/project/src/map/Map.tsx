@@ -116,7 +116,7 @@ export function MapComponent({
 
   // Map click handler:
   const onClick = (lat: number, lng: number) => {
-    if (status.panel === "waypoints") {
+    if (status.panel === "route") {
       wpm.addWaypoint(new Waypoint("route", lat, lng));
     } else if (status.panel === "dock") {
       if (!wpm.getWaypoint("dock", 0)) {
