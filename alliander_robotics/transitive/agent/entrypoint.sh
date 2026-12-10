@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/bash -i
 
 # SPDX-FileCopyrightText: Alliander N. V.
 #
@@ -37,6 +37,8 @@ fi
 if [ ! -e $HOME/.transitive/.installation_complete ]; then
     printf "\nTransitive installation not found in ${HOME}/.transitive. Copying files...\n"
     cp -r /transitive-preinstalled/. $HOME/.transitive
+    echo "AMENT_PREFIX_PATH=${AMENT_PREFIX_PATH}" >> $HOME/.transitive/.env;
+    echo "LD_LIBRARY_PATH=${LD_LIBRARY_PATH}" >> $HOME/.transitive/.env;
     rm -rf /transitive-preinstalled
 fi;
 
