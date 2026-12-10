@@ -11,6 +11,7 @@ export interface Services {
   estop_trigger: Service;
   estop_reset: Service;
   nav2_stop: Service;
+  manage_keepout_zones: Service;
 }
 
 export function Services(namespace: string) {
@@ -26,6 +27,10 @@ export function Services(namespace: string) {
     nav2_stop: {
       name: `/${namespace}/navigation/stop`,
       type: "std_srvs/srv/Trigger",
+    },
+    manage_keepout_zones: {
+      name: "/manage_nogozones",
+      type: "alliander_interfaces/srv/ManageKeepoutZones",
     },
   };
 

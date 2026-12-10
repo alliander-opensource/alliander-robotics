@@ -378,7 +378,7 @@ void KeepoutZoneManager::removeSingleZone(
 
   publishMask();
 
-  RCLCPP_INFO(get_logger(), "Keepout zone #%lu removed successfully.",
+  RCLCPP_INFO(get_logger(), "Keepout zone #%u removed successfully.",
               request->zone_id);
 
   response->success = true;
