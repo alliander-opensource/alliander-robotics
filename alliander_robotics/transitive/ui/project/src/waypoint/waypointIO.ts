@@ -2,8 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Waypoint } from "./waypoints";
-import { newWaypoint } from "./waypoints";
+import { Waypoint } from "./Waypoint";
 
 export function serializeWaypoints(waypoints: Waypoint[]): string {
   return JSON.stringify(
@@ -25,7 +24,7 @@ export function parseWaypoints(json: string): Waypoint[] {
         "Invalid waypoints file: each entry needs numeric lat/lng",
       );
     }
-    return newWaypoint(lat, lng, rot);
+    return new Waypoint(lat, lng, rot);
   });
 }
 

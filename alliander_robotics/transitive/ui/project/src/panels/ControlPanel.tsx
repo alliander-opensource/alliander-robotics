@@ -6,6 +6,7 @@ import HomeIcon from "@mui/icons-material/Home";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import StopIcon from "@mui/icons-material/Stop";
 import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
 import Stack from "@mui/material/Stack";
 import { useState } from "react";
 import { useRos } from "../capabilities/RosTool";
@@ -29,7 +30,7 @@ export function ControlPanel({ ros }: Readonly<{ ros: Ros }>) {
   };
 
   return (
-    <div className="panelRow">
+    <Card className="panelRow">
       <div className="sectionTitle">Control</div>
       <Stack direction="row" spacing={1}>
         <Button
@@ -44,6 +45,6 @@ export function ControlPanel({ ros }: Readonly<{ ros: Ros }>) {
           <HomeIcon />
         </Button>
       </Stack>
-    </div>
+    </Card>
   );
 }

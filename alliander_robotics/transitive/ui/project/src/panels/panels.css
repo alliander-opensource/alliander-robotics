@@ -13,6 +13,10 @@ SPDX-License-Identifier: Apache-2.0
   padding: 0.5em;
 }
 
+.panelRow.selected {
+  border-width: 3px;
+}
+
 .sectionTitle {
   font-weight: bold;
   margin-bottom: 0.5em;
