@@ -17,8 +17,13 @@
 #include <string>
 #include <vector>
 
+/// Struct that keeps track of a diagnostic status and its latest timestamp.
+/// This allows the BT to transition to a fault state if a diagnostics publisher
+/// crashes.
 struct Entry {
+  /// The DiagnosticStatus (containing hardware ID, status, etc).
   diagnostic_msgs::msg::DiagnosticStatus status;
+  /// Latest timestamp the message was PUBLISHED on the diagnostics topic.
   rclcpp::Time stamp;
 };
 
