@@ -84,6 +84,8 @@ class NavigateToPose
    * @return status for this BT node.
    */
   BT::NodeStatus onResultReceived(const WrappedResult& wr) override {
+    RCLCPP_INFO(logger(), "NavigateToPose result code: %d",
+                static_cast<int>(wr.code));
     if (wr.code == rclcpp_action::ResultCode::SUCCEEDED) {
       return BT::NodeStatus::SUCCESS;
     }
