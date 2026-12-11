@@ -10,6 +10,7 @@ import type { Device } from "./missionHelpers";
 import { ControlPanel } from "./panels/ControlPanel";
 import { DevicePanel } from "./panels/DevicePanel";
 import { DockPanel } from "./panels/DockPanel";
+import { KeepoutZonePanel } from "./panels/KeepoutZonePanel";
 import { MissionPanel } from "./panels/MissionPanel";
 import { RoutePanel } from "./panels/RoutePanel";
 import { StatusPanel } from "./panels/StatusPanel";
@@ -44,6 +45,7 @@ function App() {
   const controlPanel = <ControlPanel ros={ros} />;
   const missionPanel = <MissionPanel ros={ros} status={status} />;
   const waypointPanel = <RoutePanel status={status} />;
+  const keepoutZonePanel = <KeepoutZonePanel ros={ros} status={status} />;
   const dockPanel = <DockPanel status={status} />;
 
   // Sections:
@@ -56,6 +58,7 @@ function App() {
       {controlPanel}
       {missionPanel}
       {waypointPanel}
+      {keepoutZonePanel}
       {dockPanel}
     </div>
   );

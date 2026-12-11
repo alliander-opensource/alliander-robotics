@@ -23,6 +23,8 @@ export function WaypointMarkerIcon(
     case "route":
       label = `${wpm.getIndex(wp)}`;
       break;
+    case "keepout":
+      break;
     case "dock":
       label = "🏠";
       break;

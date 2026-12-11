@@ -5,7 +5,7 @@ import { useState } from "react";
 import { WaypointManager } from "./waypoint/WaypointManager";
 
 const missionStates = ["idle", "running", "paused"] as const;
-const panelStates = ["route", "dock"] as const;
+const panelStates = ["route", "keepout", "dock"] as const;
 
 export interface Status {
   namespace: string;
