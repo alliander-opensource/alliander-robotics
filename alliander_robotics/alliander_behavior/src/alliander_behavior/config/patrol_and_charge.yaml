@@ -11,3 +11,4 @@
         charge_timeout_ms: 600000
         dock_retry_delay_ms: 5000
         navigation_retry_delay_ms: 5000
+        stale_timeout_ms: 3000

@@ -9,8 +9,10 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/nav_sat_fix.hpp"
+#include "std_msgs/msg/float32.hpp"
 
 using sensor_msgs::msg::NavSatFix;
+using std_msgs::msg::Float32;
 
 /**
  * @brief A ROS2 node that republishes NavSatFix messages with a fixed
@@ -30,12 +32,17 @@ class NavSatCovarianceFixer : public rclcpp::Node {
 
     publisher_ = this->create_publisher<NavSatFix>("gps/fix_out", 1);
     subscription_ = this->create_subscription<NavSatFix>(
-        "gps/fix_in", 1, [this](const sensor_msgs::msg::NavSatFix msg) {
+        "gps/fix_in", 1, [this](const NavSatFix msg) {
           NavSatFix out = msg;
           out.position_covariance = covariance_;
           out.position_covariance_type =
               NavSatFix::COVARIANCE_TYPE_DIAGONAL_KNOWN;
           publisher_->publish(out);
+        });
+
+    sub_set_covariance_ = this->create_subscription<Float32>(
+        "gps/set_sim_covariance", 1, [this](const Float32 msg) {
+          covariance_ = computeCovariance(msg.data, msg.data);
         });
 
     RCLCPP_INFO(
@@ -72,6 +79,8 @@ class NavSatCovarianceFixer : public rclcpp::Node {
   rclcpp::Publisher<NavSatFix>::SharedPtr publisher_;
   /// Subscriber for the raw, covariance-less NavSatFix input
   rclcpp::Subscription<NavSatFix>::SharedPtr subscription_;
+  /// Subscriber to set covariance, to simulate bad sensor data
+  rclcpp::Subscription<Float32>::SharedPtr sub_set_covariance_;
 };
 
 int main(int argc, char** argv) {

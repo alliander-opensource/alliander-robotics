@@ -11,6 +11,10 @@ ENV ROS_DISTRO=jazzy
 # Build stage
 ##############################
 
+RUN apt update && apt-get install -y --no-install-recommends \
+  ros-${ROS_DISTRO}-nav2-msgs \
+  && rm -rf /var/lib/apt/lists/* 
+
 # Install alliander packages:
 WORKDIR /$WORKDIR/ros
 COPY $SRC_DIRECTORY/alliander_core/src/ /$WORKDIR/ros/src
