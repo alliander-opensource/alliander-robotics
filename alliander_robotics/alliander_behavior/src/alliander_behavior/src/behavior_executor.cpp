@@ -148,8 +148,6 @@ bool BehaviorExecutor::onGoalReceived(const std::string& tree_name,
 void BehaviorExecutor::onTreeCreated(BT::Tree& tree) {
   last_tick_ = steadyNow();
   tree_active_ = true;
-  status_logger_ =
-      std::make_unique<RosStatusLogger>(tree, node()->get_logger());
 }
 
 /// Invoked each loop after tree.tickOnce().
@@ -167,7 +165,6 @@ std::optional<BT::NodeStatus> BehaviorExecutor::onLoopAfterTick(
 /// Callback if entire tree completes. Used to inform user
 std::optional<std::string> BehaviorExecutor::onTreeExecutionCompleted(
     BT::NodeStatus status, bool was_cancelled) {
-  status_logger_.reset();
   tree_active_ = false;
 
   if (halt_requested_) {

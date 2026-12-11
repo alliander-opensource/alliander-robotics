@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: Alliander N. V.
+
+SPDX-License-Identifier: Apache-2.0
+-->
+<root BTCPP_format="4">
+  <BehaviorTree ID="EvaluateDiagnostics">
+    <!-- ReactiveSequence so diagnostics is evaluated on every tick -->
+    <!-- FAILURE (= diagnostics healthy) halts the branch below -->
+    <ReactiveSequence>
+      <!-- SUCCESS if faulty diagnostics -->
+      <HasDiagnosticsFault stale_timeout_ms="{@stale_timeout_ms}"/>
+      <Sequence>
+	<PublishStatus message="Navigation paused: diagnostics fault"/>
+	<KeepRunningUntilFailure>
+	  <AlwaysSuccess/>
+	</KeepRunningUntilFailure>
+      </Sequence>
+    </ReactiveSequence>
+  </BehaviorTree>
+</root>
