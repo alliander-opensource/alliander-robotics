@@ -15,6 +15,9 @@ DiagnosticsNode::DiagnosticsNode(rclcpp::Node::SharedPtr node) : node_(node) {
       node_->get_parameter("modules").as_string_array();
 
   for (const auto& module : modules) {
+    if (module.empty()) {
+      continue;
+    }
     const std::string msg_type =
         node_->get_parameter(module + ".msg_type").as_string();
 

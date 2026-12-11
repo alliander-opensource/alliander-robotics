@@ -28,7 +28,7 @@ def launch_setup(context: LaunchContext) -> list:
     platforms = PlatformList.from_str(platform_list_arg.string_value(context)).platforms
 
     parameters: dict[str, str | int | list[str]] = {
-        "modules": [],  # Always set, so the diagnostics node does not abort
+        "modules": [""],  # Always set, so the diagnostics node does not abort
     }
 
     for platform in platforms:
