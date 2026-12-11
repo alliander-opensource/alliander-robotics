@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+
+<!--
+
+SPDX-FileCopyrightText: Alliander N. V.
+
+SPDX-License-Identifier: Apache-2.0
+
+-->
+
+<package format="3">
+  <name>qbhand_description</name>
+  <version>3.0.3</version>
+  <description>ROS 2 Jazzy package wrapper for the existing qbhand description assets.</description>
+    <maintainer email="robotwor@outlook.com"> HAN - WOR Project 26/27 </maintainer>
+    <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>xacro</build_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+    <gazebo_ros gazebo_model_path="${prefix}/.."/>
+  </export>
+</package>
