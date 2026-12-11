@@ -13,12 +13,12 @@ SPDX-License-Identifier: Apache-2.0
       <Repeat num_cycles="-1">
 	<!-- ReactiveFallback: keep Patrolling until one of the earlier childs returns SUCCESS --> 
         <ReactiveFallback>
-	  <!-- Fault state from diagnostics, stop everything -->
-	  <IsDiagnosticsOk/>
-	  
+	  <!-- Fault state from diagnostics, stop navigation -->
+          <SubTree ID="EvaluateDiagnostics" _autoremap="true"/>
+
+	  <!-- We need to charge, go to dock -->
           <SubTree ID="Charge" _autoremap="true"/>
 
-          <!-- TODO: do we want a Stop to mean "also stop charging"? -->
           <Sequence name="StopCurrentRoute">
             <TriggerReceived name="StopRequested" service_name="stop_navigation"/>
             <Script code="route_size := 0"/>
@@ -30,11 +30,14 @@ SPDX-License-Identifier: Apache-2.0
             <ReceiveRoute topic_name="waypoints" route="{route}" route_size="{route_size}"/>
             <Script code="waypoint_index := 0; navigation_failures := 0"/>
             <PublishStatus message="New route received"/>
-          </Sequence>
+	  </Sequence>
+
+	  <!-- Follow single waypoint from Rviz -->
+	  <SubTree ID="GoToGoalPose" _autoremap="true"/>
 
 	  <!-- Patrol, but only if we have a route -->
           <Sequence name="PatrolIfRoute">
-            <ScriptCondition code="route_size > 0"/>
+            <ScriptCondition code="route_size > 1"/>
             <SubTree ID="Patrol" _autoremap="true"/>
           </Sequence>
 

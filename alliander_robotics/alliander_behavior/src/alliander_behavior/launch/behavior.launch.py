@@ -47,14 +47,12 @@ def launch_setup(context: LaunchContext) -> list:
     vehicle_config = Vehicle.from_str(platform_arg.string_value(context))
 
     # Get all diagnostics topics
-    print(f"Vehicle config: {vehicle_config}, childs: {vehicle_config.childs}")
     diagnostics = [
         f"{platform.namespace}_{config.name}"
         for platform in [vehicle_config, *vehicle_config.childs]
         for config in platform.diagnostic_configs
         if config.topic
     ]
-    print(diagnostics)
 
     bt_config = vehicle_config.bt_config
 
@@ -85,6 +83,7 @@ def launch_setup(context: LaunchContext) -> list:
             },
         ],
         remappings=[
+            ("goal_pose", "/goal_pose"),
             ("waypoints", "gps_waypoints"),
             ("battery_status", "battery/battery_status"),
             ("stop_navigation", "navigation/stop"),

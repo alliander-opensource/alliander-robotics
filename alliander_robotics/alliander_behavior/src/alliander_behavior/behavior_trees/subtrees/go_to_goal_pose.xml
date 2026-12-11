@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: Alliander N. V.
+
+SPDX-License-Identifier: Apache-2.0
+-->
+<root BTCPP_format="4">
+  <BehaviorTree ID="GoToGoalPose">
+    <Sequence>
+      <ReceiveWaypoint topic_name="goal_pose" pose="{current_waypoint}"/>
+      <PublishStatus message="Goal pose received"/>
+      <NavigateToPose pose="{current_waypoint}"/>  
+    </Sequence>
+  </BehaviorTree>
+</root>
