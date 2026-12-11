@@ -393,6 +393,7 @@ class PredefinedConfigurations:
     def config_behaviortree_nav(self) -> None:  # noqa: D102
         vehicle = Vehicle("panther", (0, 0, 0.2))
         vehicle.charging_receiver = True
+        vehicle.e_stop_initial_state = False
         vehicle.bt_config = BehaviorTreeConfig(tree="PatrolAndCharge")
         vehicle.nav2_config.controller = "mppi"
         vehicle.nav2_config.navigation = True
