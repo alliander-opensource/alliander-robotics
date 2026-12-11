@@ -7,25 +7,25 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PlayCircleFilledIcon from "@mui/icons-material/PlayCircleFilled";
 import StopIcon from "@mui/icons-material/Stop";
 import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
 import Stack from "@mui/material/Stack";
 import { useRos } from "../capabilities/RosTool";
 import type { TriggerResponse } from "../missionHelpers";
 import { toGeoPath } from "../missionHelpers";
 import type { Ros } from "../ros/ros";
 import type { Status } from "../status";
-import type { useWaypoints } from "../waypoint/useWaypoints";
-import type { Waypoint } from "../waypoint/waypoints";
+import type { Waypoint } from "../waypoint/Waypoint";
 import "./panels.css";
 
 export function MissionPanel({
   ros,
-  wp,
   status,
 }: Readonly<{
   ros: Ros;
-  wp: ReturnType<typeof useWaypoints>;
   status: Status;
 }>) {
+  const wpm = status.waypointManager;
+  const waypoints = wpm.getWaypoints("route");
   const { ready, publish, callService } = useRos();
 
   const sendRoute = (route: Waypoint[]) => {
@@ -39,7 +39,7 @@ export function MissionPanel({
   };
 
   const onStart = () => {
-    sendRoute(wp.pendingWaypoints());
+    sendRoute(wpm.getPendingWaypoints("route"));
     status.setMission("running");
   };
 
@@ -53,20 +53,20 @@ export function MissionPanel({
       stopNav2();
       status.setMission("paused");
     } else {
-      sendRoute(wp.pendingWaypoints());
+      sendRoute(wpm.getPendingWaypoints("route"));
       status.setMission("running");
     }
   };
 
   return (
-    <div className="panelRow">
+    <Card className="panelRow">
       <div className="sectionTitle">Mission</div>
       <Stack direction="row" spacing={1}>
         <Button
           variant="contained"
           onClick={onStart}
           disabled={
-            !ready || status.mission !== "idle" || wp.waypoints.length === 0
+            !ready || status.mission !== "idle" || waypoints.length === 0
           }
         >
           <PlayCircleFilledIcon />
@@ -86,6 +86,6 @@ export function MissionPanel({
           <StopIcon />
         </Button>
       </Stack>
-    </div>
+    </Card>
   );
 }

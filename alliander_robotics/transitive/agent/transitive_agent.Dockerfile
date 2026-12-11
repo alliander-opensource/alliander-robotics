@@ -31,11 +31,23 @@ RUN echo "source /opt/ros/$ROS_DISTRO/setup.bash" >> /root/.bashrc
 # Set cyclonedds as RMW implementation:
 RUN apt update && apt install -y ros-${ROS_DISTRO}-rmw-cyclonedds-cpp && rm -rf /var/lib/apt/lists/*
 ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+ENV CYCLONEDDS_URI='<CycloneDDS><Domain id="any"><Discovery><ParticipantIndex>auto</ParticipantIndex><MaxAutoParticipantIndex>150</MaxAutoParticipantIndex></Discovery></Domain></CycloneDDS>'
 
 # Custom UI implementation dependencies:
-RUN apt update && apt install -y ros-${ROS_DISTRO}-geographic-msgs && rm -rf /var/lib/apt/lists/*
+RUN apt update && apt install -y \
+  python3-colcon-common-extensions \
+  ros-${ROS_DISTRO}-geographic-msgs \
+  ros-${ROS_DISTRO}-geometry-msgs \
+  ros-${ROS_DISTRO}-sensor-msgs \
+  ros-${ROS_DISTRO}-std-msgs \
+  ros-${ROS_DISTRO}-vision-msgs \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY alliander_core/src/alliander_interfaces /opt/alliander_ws/src/alliander_interfaces
+RUN bash -c "source /opt/ros/${ROS_DISTRO}/setup.bash && cd /opt/alliander_ws && colcon build --packages-select alliander_interfaces --symlink-install"
+RUN echo "source /opt/alliander_ws/install/setup.bash" >> /root/.bashrc
 
 # Finalize
 WORKDIR /root
-COPY entrypoint.sh .
+COPY transitive/agent/entrypoint.sh ./entrypoint.sh
 ENTRYPOINT ["./entrypoint.sh"]

@@ -7,34 +7,23 @@ import MyLocationIcon from "@mui/icons-material/MyLocation";
 import Button from "@mui/material/Button";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   MapContainer,
-  Marker,
   Polyline,
   TileLayer,
   useMap,
   useMapEvents,
 } from "react-leaflet";
 import type { Ros } from "../ros/ros";
-import type { useWaypoints } from "../waypoint/useWaypoints";
-import { WaypointMarker } from "../waypoint/Waypoint";
-import { markerIcon } from "./Icons";
+import type { Status } from "../status";
+import { Waypoint } from "../waypoint/Waypoint";
+import { WaypointMarker } from "../waypoint/WaypointMarker";
 import "./Map.css";
 
 const HOME: [number, number] = [52.06, 5.38];
 const ZOOM: number = 7;
 const MAX_ZOOM = 20;
-const ROBOT_PANE = "robotPane";
-
-function RobotPane() {
-  const map = useMap();
-  if (!map.getPane(ROBOT_PANE)) {
-    // tooltip z-index (650) is above markers (waypoints) but below pop-ups
-    map.createPane(ROBOT_PANE).classList.add("leaflet-tooltip-pane");
-  }
-  return null;
-}
 
 function ClickToAdd({ onAdd }: { onAdd: (lat: number, lng: number) => void }) {
   useMapEvents({
@@ -81,37 +70,80 @@ function Controls({
 }
 
 export function MapComponent({
+  status,
   ros,
-  wp,
 }: Readonly<{
+  status: Status;
   ros: Ros;
-  wp: ReturnType<typeof useWaypoints>;
 }>) {
-  const route: [number, number][] = wp.waypoints.map((w) => [w.lat, w.lng]);
-  const position = ros.subscriptions.position;
-  const icon = useMemo(
-    () => markerIcon("robot", ros.subscriptions.heading),
-    [ros.subscriptions.heading],
+  const wpm = status.waypointManager;
+
+  // Plan:
+  const plan = (
+    <Polyline
+      positions={ros.subscriptions.plan ?? []}
+      color="rgb(25, 255, 0)"
+    />
   );
-  const marker = <Marker position={position} icon={icon} pane={ROBOT_PANE} />;
-  const plan = ros.subscriptions.plan;
+
+  // Robot:
+  const robot_waypoint = wpm.getWaypoint("robot", 0);
+  const robot_marker = robot_waypoint ? (
+    <WaypointMarker status={status} wp={robot_waypoint} />
+  ) : null;
+  const robot_position: [number, number] | null =
+    robot_waypoint?.lat != null && robot_waypoint?.lng != null
+      ? [robot_waypoint.lat, robot_waypoint.lng]
+      : null;
+
+  // Dock:
+  const dock_waypoint = wpm.getWaypoint("dock", 0);
+  const dock_marker = dock_waypoint ? (
+    <WaypointMarker status={status} wp={dock_waypoint} />
+  ) : null;
+
+  // Route:
+  const route_waypoints = wpm.getWaypoints("route");
+  const route_markers = route_waypoints.map((wp) => (
+    <WaypointMarker key={wp.id} status={status} wp={wp} />
+  ));
+  const route_positions: [number, number][] = [];
+  for (const wp of route_waypoints) {
+    if (!wp.lat || !wp.lng) continue;
+    route_positions.push([wp.lat, wp.lng]);
+  }
+  const route_polyline = <Polyline positions={route_positions} />;
+
+  // Map click handler:
+  const onClick = (lat: number, lng: number) => {
+    if (status.panel === "route") {
+      wpm.addWaypoint(new Waypoint("route", lat, lng));
+    } else if (status.panel === "dock") {
+      if (!wpm.getWaypoint("dock", 0)) {
+        wpm.addWaypoint(new Waypoint("dock", lat, lng));
+      }
+    }
+  };
+
   const map = (
-    <MapContainer center={position ?? HOME} zoom={ZOOM} maxZoom={MAX_ZOOM}>
+    <MapContainer
+      center={robot_position ?? HOME}
+      zoom={ZOOM}
+      maxZoom={MAX_ZOOM}
+    >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         maxNativeZoom={18}
         maxZoom={MAX_ZOOM}
       />
-      <RobotPane />
-      {route.length > 1 && <Polyline positions={route} />}
-      {wp.waypoints.map((w, i) => (
-        <WaypointMarker key={w.id} index={i} waypoint={w} waypoints={wp} />
-      ))}
-      {position && marker}
-      {plan && <Polyline positions={plan} color="rgb(25, 255, 0)" />}
-      <ClickToAdd onAdd={wp.onAdd} />
-      <Controls position={position} />
+      {plan}
+      {route_markers}
+      {route_polyline}
+      {robot_marker}
+      {dock_marker}
+      <ClickToAdd onAdd={onClick} />
+      <Controls position={robot_position} />
     </MapContainer>
   );
 

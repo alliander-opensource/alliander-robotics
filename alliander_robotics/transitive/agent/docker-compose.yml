@@ -7,7 +7,8 @@ services:
     image: transitive_agent:latest
     pull_policy: build
     build:
-      dockerfile: transitive_agent.Dockerfile
+      context: ../..
+      dockerfile: transitive/agent/transitive_agent.Dockerfile
     restart: unless-stopped
     privileged: true
     network_mode: host
