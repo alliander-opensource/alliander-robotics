@@ -93,6 +93,13 @@ class Parser(argparse.ArgumentParser):
         )
 
         self.add_argument(
+            "--no-nvidia",
+            required=False,
+            action="store_true",
+            help="Run a configuration without requiring the NVIDIA container runtime.",
+        )
+
+        self.add_argument(
             "-j",
             "--joystick",
             required=False,
@@ -140,7 +147,9 @@ class Parser(argparse.ArgumentParser):
         if args.configuration:
             config_setup.apply_configuration(args.configuration)
             compose.rviz_yaml = args.rviz
-            compose.mode = "configuration"
+            compose.mode = (
+                "configuration-no-nvidia" if args.no_nvidia else "configuration"
+            )
         elif isinstance(args.pytest, list):
             arguments = " " + " ".join(args.pytest)
             compose.mode = "pytest"

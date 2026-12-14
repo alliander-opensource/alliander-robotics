@@ -28,6 +28,7 @@ from alliander_robotics.alliander_core.src.alliander_utilities.alliander_utiliti
     Vehicle,
     VisualizationConfig,
     link,
+    vision,
 )
 
 ConfigurationFunction = Callable[["PredefinedConfigurations"], None]
