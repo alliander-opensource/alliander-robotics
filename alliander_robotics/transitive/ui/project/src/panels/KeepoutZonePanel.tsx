@@ -2,20 +2,14 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
-import CloseIcon from "@mui/icons-material/Close";
+import BackspaceIcon from '@mui/icons-material/Backspace';
 import DeleteIcon from "@mui/icons-material/Delete";
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import SendIcon from "@mui/icons-material/Send";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
-import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableRow from "@mui/material/TableRow";
 import { useState } from "react";
-import ButtonGroup from "react-bootstrap/esm/ButtonGroup";
-import Table from "react-bootstrap/esm/Table";
 import { useRos } from "../capabilities/RosTool";
 import type { Ros } from "../ros/ros";
 import type { Status } from "../status";
@@ -104,6 +98,15 @@ export function KeepoutZonePanel({
     }
   };
 
+  const undoLastWaypoint = () => {
+    const lastWaypoint = waypoints.at(-1);
+
+    if (lastWaypoint) {
+      wpm.removeWaypoint(lastWaypoint);
+      setMessage(null);
+    }
+  };
+
   const handle_click = () => {
     status.setPanel("keepout");
   };
@@ -127,6 +130,13 @@ export function KeepoutZonePanel({
           </Button>
           <Button
             variant="contained"
+            onClick={undoLastWaypoint}
+            disabled={waypoints.length < 1 || isSubmitting}
+          >
+            <BackspaceIcon />
+          </Button>
+          <Button
+            variant="contained"
             onClick={() => {
               if (window.confirm(`Clear all ${waypoints.length} keepout points?`)) {
                 wpm.removeWaypoints("keepout");
@@ -139,7 +149,12 @@ export function KeepoutZonePanel({
           </Button>
           <Button
             variant="contained"
-            onClick={removeZones}
+            onClick={() => {
+              if (window.confirm("Clear all keepout zones?")) {
+                void removeZones();
+                setMessage(null);
+              }
+            }}
             disabled={isSubmitting}
           >
             <DeleteForeverIcon />
@@ -147,29 +162,6 @@ export function KeepoutZonePanel({
         </Stack>
         {message ? <div className="keepoutMessage">{message}</div> : null}
       </div>
-      <Table>
-        <TableBody sx={{ "& .MuiTableCell-root": { padding: "0px 2px" } }}>
-          {waypoints.map((waypoint, index) => (
-            <TableRow key={waypoint.id}>
-              <TableCell component="th" scope="row">
-                {index + 1}
-              </TableCell>
-              <TableCell>{waypoint.lat?.toFixed(2)}</TableCell>
-              <TableCell>{waypoint.lng?.toFixed(2)}</TableCell>
-              <TableCell>
-                <ButtonGroup>
-                  <IconButton
-                    type="button"
-                    onClick={() => wpm.removeWaypoint(waypoint)}
-                  >
-                    <CloseIcon />
-                  </IconButton>
-                </ButtonGroup>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
     </Card>
   );
 }
