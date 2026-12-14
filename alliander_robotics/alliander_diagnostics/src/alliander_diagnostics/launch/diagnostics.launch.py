@@ -2,8 +2,6 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import warnings
-
 from alliander_utilities.config_objects import PlatformList
 from alliander_utilities.launch_argument import LaunchArgument
 from alliander_utilities.register import Register
@@ -23,47 +21,30 @@ def launch_setup(context: LaunchContext) -> list:
 
     Returns:
         list: A list of actions to be executed in the launch description.
+
+    Raises:
+        ValueError: If two diagnostics resolve to the same module name.
     """
     platforms = PlatformList.from_str(platform_list_arg.string_value(context)).platforms
 
-    sensor_configs: dict[str, list[dict]] = {}
-
-    for platform in platforms:
-        if platform.diagnostic_topic:
-            sensor_configs.setdefault(platform.platform_type.lower(), []).append(
-                {
-                    "namespace": platform.namespace,
-                    "topic": platform.diagnostic_topic,
-                    "timeouts": platform.diagnostic_timeouts,  # (warn, error, stale)
-                }
-            )
-
-    parameters: dict[str, str | list[str]] = {
-        "modules": [
-            ""
-        ],  # Dummy parameter to make sure the diagnostics package does not abort
+    parameters: dict[str, str | int | list[str]] = {
+        "modules": [""],  # Always set, so the diagnostics node does not abort
     }
 
-    for sensor_type, configs in sensor_configs.items():
-        if not configs:
-            continue
+    for platform in platforms:
+        for config in platform.diagnostic_configs:
+            module = f"{platform.namespace}_{config.name or config.msg_type}"
+            if module in parameters["modules"]:
+                raise ValueError(f"Duplicate diagnostics module '{module}'.")
 
-        if len(configs) > 1:
-            warnings.warn(
-                f"Multiple {sensor_type.upper()} sensors detected, using first.",
-                RuntimeWarning,
-                stacklevel=1,
-            )
-
-        config = configs[0]
-
-        namespace = config["namespace"]
-        topic = config["topic"]
-        timeouts = config["timeouts"]
-
-        parameters["modules"].append(sensor_type)
-        parameters[f"{sensor_type}.topic"] = f"/{namespace}/{topic}"
-        parameters[f"{sensor_type}.timeouts"] = list(timeouts)
+            parameters["modules"].append(module)
+            parameters[f"{module}.name"] = config.name
+            parameters[f"{module}.msg_type"] = config.msg_type
+            parameters[f"{module}.hardware_id"] = platform.namespace
+            parameters[f"{module}.topic"] = f"/{platform.namespace}/{config.topic}"
+            parameters[f"{module}.warning_timeout"] = config.warning_timeout
+            parameters[f"{module}.error_timeout"] = config.error_timeout
+            parameters[f"{module}.stale_timeout"] = config.stale_timeout
 
     diagnostics_node = Node(
         package="alliander_diagnostics",

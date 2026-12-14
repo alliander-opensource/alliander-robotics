@@ -6,6 +6,7 @@
 #include <alliander_behavior/behaviors/navigation/make_pose.hpp>
 #include <alliander_behavior/behaviors/navigation/navigate_to_pose.hpp>
 #include <alliander_behavior/behaviors/navigation/receive_route.hpp>
+#include <alliander_behavior/behaviors/navigation/receive_waypoint.hpp>
 #include <alliander_behavior/behaviors/navigation/select_waypoint.hpp>
 #include <behaviortree_ros2/plugins.hpp>
 
@@ -23,6 +24,8 @@ BT_REGISTER_ROS_NODES(factory, params) {
   factory.registerNodeType<FromLL>("FromLL", with_default("fromLL"));
   factory.registerNodeType<ReceiveRoute>("ReceiveRoute",
                                          with_default("waypoints"));
+  factory.registerNodeType<ReceiveWaypoint>("ReceiveWaypoint",
+                                            with_default("goal_pose"));
   factory.registerNodeType<MakePose>("MakePose");
   factory.registerNodeType<SelectWaypoint>("SelectWaypoint");
 }

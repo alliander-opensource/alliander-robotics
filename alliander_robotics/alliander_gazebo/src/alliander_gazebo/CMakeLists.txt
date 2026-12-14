@@ -10,6 +10,7 @@ find_package(ament_cmake REQUIRED)
 find_package(ament_cmake_python REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 
 # Python executables:
 install(
@@ -33,6 +34,7 @@ add_executable(navsat_covariance_node
 ament_target_dependencies(navsat_covariance_node
   rclcpp
   sensor_msgs
+  std_msgs
 )
 install(TARGETS
   navsat_covariance_node

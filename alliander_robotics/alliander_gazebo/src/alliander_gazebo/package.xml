@@ -21,6 +21,7 @@ SPDX-License-Identifier: Apache-2.0
 
   <depend>rclcpp</depend>
   <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
   <depend>std_srvs</depend>
   <depend>alliander_interfaces</depend>
   <depend>rviz_visual_tools</depend>

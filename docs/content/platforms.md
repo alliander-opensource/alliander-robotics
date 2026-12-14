@@ -249,6 +249,9 @@ When using the Xsens IMU, make sure that the IMU shows up on your device (use *l
 
 ## GPS
 
+### Simulation GPS
+In Gazebo, additional configuration for the GPS is possible. There's a `navsat_covariance_node`, which provides a static covariance output (Gazebo's GPS plugin doesn't provide one by default). It is possible to set this covariance by publishing to `gps/set_sim_covariance` topic. This will set both cov(x, x) and cov(y, y) to the same value.  
+
 ### U-Blox GPS
 
 #### Hardware X20P
