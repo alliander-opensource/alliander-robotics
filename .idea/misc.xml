@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project version="4">
-  <component name="CMakePythonSetting">
-    <option name="pythonIntegrationState" value="YES" />
-  </component>
-  <component name="CMakeWorkspace" PROJECT_DIR="$PROJECT_DIR$/alliander_robotics/alliander_nav2/src/alliander_nav2">
-    <contentRoot DIR="$PROJECT_DIR$" />
-  </component>
-</project>
