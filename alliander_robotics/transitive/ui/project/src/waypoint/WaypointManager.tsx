@@ -108,7 +108,7 @@ export function WaypointManager(): WaypointManager {
 
   const loadWaypointsFromFile = async (group: string, file: File) => {
     try {
-      const group_waypoints = await readWaypointsFile(file);
+      const group_waypoints = await readWaypointsFile(group, file);
       for (const wp of group_waypoints) {
         wp.group = group;
       }

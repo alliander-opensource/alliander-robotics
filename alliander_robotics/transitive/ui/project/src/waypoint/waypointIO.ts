@@ -12,7 +12,7 @@ export function serializeWaypoints(waypoints: Waypoint[]): string {
   );
 }
 
-export function parseWaypoints(json: string): Waypoint[] {
+export function parseWaypoints(group: string, json: string): Waypoint[] {
   const raw: unknown = JSON.parse(json);
   if (!Array.isArray(raw)) {
     throw new TypeError("Invalid waypoints file: expected an array");
@@ -24,7 +24,7 @@ export function parseWaypoints(json: string): Waypoint[] {
         "Invalid waypoints file: each entry needs numeric lat/lng",
       );
     }
-    return new Waypoint(lat, lng, rot);
+    return new Waypoint(group, lat, lng, rot);
   });
 }
 
@@ -46,7 +46,7 @@ export function downloadWaypoints(
   }
 }
 
-export async function readWaypointsFile(file: File): Promise<Waypoint[]> {
+export async function readWaypointsFile(group: string,file: File): Promise<Waypoint[]> {
   const text = await file.text();
-  return parseWaypoints(text);
+  return parseWaypoints(group, text);
 }
