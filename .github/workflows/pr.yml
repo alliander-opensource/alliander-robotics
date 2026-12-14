@@ -287,14 +287,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Check architecture
-        uses: ./.github/actions/check-architecture
+        uses: $/.github/actions/check-architecture
         with:
           expected: ${{ matrix.runner }}
       - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
       - id: select
         run: uv run github.py --select-components changed
       - name: Build images locally
-        uses: ./.github/actions/build-local
+        uses: $/.github/actions/build-local
         with:
           runner: ${{ matrix.runner }}
           image-tag: ${{ env.ALLIANDER_IMAGE_TAG }}
