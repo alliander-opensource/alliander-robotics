@@ -11,6 +11,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Stack from "@mui/material/Stack";
+import Tooltip from "@mui/material/Tooltip";
 import { type ChangeEvent, useRef, useState } from "react";
 import { useRos } from "../capabilities/RosTool";
 import type { Ros } from "../ros/ros";
@@ -140,65 +141,89 @@ export function KeepoutZonePanel({
         <div className="sectionTitle">Keepout Zones</div>
         <Stack spacing={1}>
           <Stack direction="row" spacing={1}>
-            <Button
-              variant="contained"
-              onClick={sendZone}
-              disabled={waypoints.length < 3 || isSubmitting}
-            >
-              <SendIcon />
-            </Button>
-            <Button
-              variant="contained"
-              onClick={undoLastWaypoint}
-              disabled={waypoints.length < 1 || isSubmitting}
-            >
-              <BackspaceIcon />
-            </Button>
-            <Button
-              variant="contained"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    `Clear all ${waypoints.length} keepout points?`,
-                  )
-                ) {
-                  wpm.removeWaypoints("keepout");
-                  setMessage(null);
-                }
-              }}
-              disabled={waypoints.length === 0}
-            >
-              <DeleteIcon />
-            </Button>
-            <Button
-              variant="contained"
-              onClick={() => {
-                if (window.confirm("Clear all keepout zones?")) {
-                  void removeZones();
-                  setMessage(null);
-                }
-              }}
-              disabled={isSubmitting}
-            >
-              <DeleteForeverIcon />
-            </Button>
+            <Tooltip title="Send keepout zone">
+              <span>
+                <Button
+                  variant="contained"
+                  onClick={sendZone}
+                  disabled={waypoints.length < 3 || isSubmitting}
+                >
+                  <SendIcon />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip title="Undo last point">
+              <span>
+                <Button
+                  variant="contained"
+                  onClick={undoLastWaypoint}
+                  disabled={waypoints.length < 1 || isSubmitting}
+                >
+                  <BackspaceIcon />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip title="Clear all points">
+              <span>
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Clear all ${waypoints.length} keepout points?`,
+                      )
+                    ) {
+                      wpm.removeWaypoints("keepout");
+                      setMessage(null);
+                    }
+                  }}
+                  disabled={waypoints.length === 0}
+                >
+                  <DeleteIcon />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip title="Delete all keepout zones">
+              <span>
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    if (window.confirm("Clear all keepout zones?")) {
+                      void removeZones();
+                      setMessage(null);
+                    }
+                  }}
+                  disabled={isSubmitting}
+                >
+                  <DeleteForeverIcon />
+                </Button>
+              </span>
+            </Tooltip>
           </Stack>
           <Stack direction="row" spacing={1}>
-            <Button
-              variant="contained"
-              type="button"
-              onClick={() => downloadWaypoints(waypoints)}
-              disabled={waypoints.length === 0}
-            >
-              <SaveIcon />
-            </Button>
-            <Button
-              variant="contained"
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <UploadFileIcon />
-            </Button>
+            <Tooltip title="Save waypoints to file">
+              <span>
+                <Button
+                  variant="contained"
+                  type="button"
+                  onClick={() => downloadWaypoints(waypoints)}
+                  disabled={waypoints.length === 0}
+                >
+                  <SaveIcon />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip title="Load waypoints from file">
+              <span>
+                <Button
+                  variant="contained"
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <UploadFileIcon />
+                </Button>
+              </span>
+            </Tooltip>
             <input
               ref={fileInputRef}
               type="file"

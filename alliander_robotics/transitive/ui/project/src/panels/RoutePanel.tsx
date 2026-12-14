@@ -15,6 +15,7 @@ import Stack from "@mui/material/Stack";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
+import Tooltip from "@mui/material/Tooltip";
 import { type ChangeEvent, useRef } from "react";
 import ButtonGroup from "react-bootstrap/esm/ButtonGroup";
 import Table from "react-bootstrap/esm/Table";
@@ -49,21 +50,31 @@ export function RoutePanel({ status }: Readonly<{ status: Status }>) {
       <div>
         <div className="sectionTitle">Route</div>
         <Stack direction="row" spacing={1}>
-          <Button
-            variant="contained"
-            type="button"
-            onClick={() => downloadWaypoints(waypoints)}
-            disabled={waypoints.length === 0}
-          >
-            <SaveIcon />
-          </Button>
-          <Button
-            variant="contained"
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <UploadFileIcon />
-          </Button>
+          <Tooltip title="Save waypoints to file">
+            <span>
+              <Button
+                variant="contained"
+                type="button"
+                aria-label="Save waypoints to file"
+                onClick={() => downloadWaypoints(waypoints)}
+                disabled={waypoints.length === 0}
+              >
+                <SaveIcon />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip title="Load waypoints from file">
+            <span>
+              <Button
+                variant="contained"
+                type="button"
+                aria-label="Load waypoints from file"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <UploadFileIcon />
+              </Button>
+            </span>
+          </Tooltip>
           <input
             ref={fileInputRef}
             type="file"
@@ -71,18 +82,25 @@ export function RoutePanel({ status }: Readonly<{ status: Status }>) {
             onChange={handleFileChange}
             hidden
           />
-          <Button
-            variant="contained"
-            type="button"
-            onClick={() => {
-              if (window.confirm(`Clear all ${waypoints.length} waypoints?`)) {
-                wpm.removeWaypoints("route");
-              }
-            }}
-            disabled={waypoints.length === 0}
-          >
-            <DeleteIcon />
-          </Button>
+          <Tooltip title="Clear all waypoints">
+            <span>
+              <Button
+                variant="contained"
+                type="button"
+                aria-label="Clear all waypoints"
+                onClick={() => {
+                  if (
+                    window.confirm(`Clear all ${waypoints.length} waypoints?`)
+                  ) {
+                    wpm.removeWaypoints("route");
+                  }
+                }}
+                disabled={waypoints.length === 0}
+              >
+                <DeleteIcon />
+              </Button>
+            </span>
+          </Tooltip>
         </Stack>
       </div>
       <Table>
