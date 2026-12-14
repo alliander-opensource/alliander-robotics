@@ -50,7 +50,7 @@ def launch_setup(context: LaunchContext) -> list:  # noqa: PLR0912, PLR0915
     # Define configuration:
     lifecycle_nodes_names = []
     use_map_localization = True
-    plugins = ["static_layer", "obstacle_layer", "inflation_layer"]
+    plugins = ["static_layer", "obstacle_layer", "keepout_filter", "inflation_layer"]
 
     if nav2.collision_monitor:
         lifecycle_nodes_names.append("collision_monitor")
@@ -73,9 +73,11 @@ def launch_setup(context: LaunchContext) -> list:  # noqa: PLR0912, PLR0915
             )
         elif not nav2.slam:
             plugins.remove("static_layer")
+        if nav2.gps:
+            lifecycle_nodes_names.extend(["keepout_costmap_filter_info_server"])
+
         lifecycle_nodes_names.extend(
             [
-                "keepout_costmap_filter_info_server",
                 "controller_server",
                 "planner_server",
                 "behavior_server",
@@ -157,7 +159,6 @@ def launch_setup(context: LaunchContext) -> list:  # noqa: PLR0912, PLR0915
             "width": nav2.window_size,
             "height": nav2.window_size,
             "plugins": plugins,
-            "filters": ["keepout_filter"],
             "keepout_filter": {
                 "filter_info_topic": f"/{namespace_vehicle}/keepout_costmap_filter_info",
             },
@@ -392,7 +393,7 @@ def launch_setup(context: LaunchContext) -> list:  # noqa: PLR0912, PLR0915
         namespace=namespace_vehicle,
     )
 
-    dynamic_keepout_zones = Node(
+    keepout_zones_manager = Node(
         package="alliander_nav2",
         executable="keepout_zone_manager",
         namespace=namespace_vehicle,
@@ -479,7 +480,7 @@ def launch_setup(context: LaunchContext) -> list:  # noqa: PLR0912, PLR0915
         Register.on_log(lifecycle_manager, "Managed nodes are active", context),
         Register.on_start(path_to_geopath, context) if nav2.gps else SKIP,
         Register.on_log(
-            dynamic_keepout_zones, "Keepout Zone Manager initialized.", context
+            keepout_zones_manager, "Keepout Zone Manager initialized.", context
         )
         if nav2.gps
         else SKIP,
