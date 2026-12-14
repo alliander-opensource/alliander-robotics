@@ -4,6 +4,7 @@
 
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import SendIcon from "@mui/icons-material/Send";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -32,6 +33,28 @@ export function KeepoutZonePanel({
   const waypoints = wpm.getWaypoints("keepout");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  const removeZones = async () => {
+    setIsSubmitting(true);
+    setMessage(null);
+
+    try {
+      const response = await callService<{
+        success: boolean;
+        message: string;
+        zone_ids: number[];
+      }>(ros.services.manage_keepout_zones, {
+        operation: 2,
+      });
+
+      setMessage(response.message);
+    } catch (error) {
+      console.warn("Failed to remove keepout zones: ", error);
+      setMessage(error instanceof Error ? error.message : "Failed to remove keepout zones.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const sendZone = async () => {
     if (waypoints.length < 3) {
@@ -113,6 +136,13 @@ export function KeepoutZonePanel({
             disabled={waypoints.length === 0}
           >
             <DeleteIcon />
+          </Button>
+          <Button
+            variant="contained"
+            onClick={removeZones}
+            disabled={isSubmitting}
+          >
+            <DeleteForeverIcon />
           </Button>
         </Stack>
         {message ? <div className="keepoutMessage">{message}</div> : null}
