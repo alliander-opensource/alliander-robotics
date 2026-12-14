@@ -14,12 +14,18 @@ export function WaypointMarker({
   wp,
 }: Readonly<{ status: Status; wp: Waypoint }>) {
   const wpm = status.waypointManager;
-  const [control_heading, isSelected] = useHeading({ wpm, wp });
+
+  const is_keepout = wp.group === "keepout";
+  const [control_heading, isSelected] = useHeading({
+    wpm,
+    wp,
+    enabled: !is_keepout,
+  });
 
   const icon = WaypointMarkerIcon(wpm, wp, isSelected);
   let zindex = 0;
   let draggable = true;
-  const click_function = control_heading;
+  const click_function = is_keepout ? undefined : control_heading;
 
   if (wp.group === "robot") {
     zindex = 1000; // Use increments of 1000
@@ -33,6 +39,7 @@ export function WaypointMarker({
       icon={icon}
       zIndexOffset={zindex}
       draggable={draggable}
+      bubblingMouseEvents={!is_keepout}
       eventHandlers={{
         dragend: (e) => {
           const latlng = e.target.getLatLng();
@@ -41,7 +48,7 @@ export function WaypointMarker({
           wpm.updateWaypoint(wp);
         },
         click: click_function,
-        contextmenu: () => wpm.removeWaypoint(wp),
+        contextmenu: is_keepout ? undefined : () => wpm.removeWaypoint(wp),
       }}
     />
   );
@@ -52,9 +59,11 @@ export function WaypointMarker({
 function useHeading({
   wpm,
   wp,
+  enabled,
 }: Readonly<{
   wpm: WaypointManager;
   wp: Waypoint;
+  enabled: boolean;
 }>) {
   const [isSelected, setSelected] = useState(false);
   const markerPosition = useRef<[number, number] | null>(null);
@@ -70,6 +79,7 @@ function useHeading({
   }
 
   function control_heading() {
+    if (!enabled) return;
     setSelected(!isSelected);
     if (isSelected) {
       stop_mouse_tracking();
