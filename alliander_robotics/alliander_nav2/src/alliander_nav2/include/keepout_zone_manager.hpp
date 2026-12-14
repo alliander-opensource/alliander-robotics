@@ -73,6 +73,8 @@ class KeepoutZoneManager : public rclcpp::Node {
   // Costmap configuration variables:
   /// Resolution of the keepout zone occupancy grid in metres per cell.
   double resolution_{0.01};
+  /// Maximum allowed area of the keepout grid in square metres.
+  double max_grid_area_m2_{5000.0};
   /// Width of the keepout zone occupancy grid in cells.
   int width_{1};
   /// Height of the keepout zone occupancy grid in cells.

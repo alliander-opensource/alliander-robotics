@@ -188,21 +188,44 @@ bool KeepoutZoneManager::createMask(std::vector<cv::Mat>& contours,
   cv::vconcat(contours, combined_contour);
   const cv::Rect bounding_box = cv::boundingRect(combined_contour);
 
-  // Calculate the required grid dimensions.
-  // constexpr std::size_t max_nr_grid_cells = 10'000'000;
-
   if (bounding_box.width < 1 || bounding_box.height < 1) {
     RCLCPP_ERROR(get_logger(), "Keepout grid dimensions are invalid.");
+    return false;
+  }
+
+  // Check the physical size of the grid. Computed in double to avoid integer
+  // overflow, and independent of the resolution.
+  const double width_m = static_cast<double>(bounding_box.width) * resolution_;
+  const double height_m =
+      static_cast<double>(bounding_box.height) * resolution_;
+  const double area_m2 = width_m * height_m;
+
+  if (area_m2 > max_grid_area_m2_) {
+    RCLCPP_ERROR(get_logger(),
+                 "Keepout grid is too large: %.1f x %.1f m (%.1f m2) exceeds "
+                 "the maximum of %.1f m2.",
+                 width_m, height_m, area_m2, max_grid_area_m2_);
     return false;
   }
 
   const std::size_t cell_count =
       static_cast<std::size_t>(bounding_box.width) * bounding_box.height;
 
-  // if (cell_count > max_nr_grid_cells) {
-  //   RCLCPP_ERROR(get_logger(), "Keepout grid dimensions are too large.");
+  // // Calculate the required grid dimensions.
+  // // constexpr std::size_t max_nr_grid_cells = 10'000'000;
+
+  // if (bounding_box.width < 1 || bounding_box.height < 1) {
+  //   RCLCPP_ERROR(get_logger(), "Keepout grid dimensions are invalid.");
   //   return false;
   // }
+
+  // const std::size_t cell_count =
+  //     static_cast<std::size_t>(bounding_box.width) * bounding_box.height;
+
+  // // if (cell_count > max_nr_grid_cells) {
+  // //   RCLCPP_ERROR(get_logger(), "Keepout grid dimensions are too large.");
+  // //   return false;
+  // // }
 
   // Calculate the grid origin in metres.
   new_origin_x = bounding_box.x * resolution_;
