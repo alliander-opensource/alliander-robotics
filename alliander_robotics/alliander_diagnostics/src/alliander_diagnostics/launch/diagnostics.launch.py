@@ -45,6 +45,7 @@ def launch_setup(context: LaunchContext) -> list:
             parameters[f"{module}.warning_timeout"] = config.warning_timeout
             parameters[f"{module}.error_timeout"] = config.error_timeout
             parameters[f"{module}.stale_timeout"] = config.stale_timeout
+            parameters[f"{module}.qos"] = config.qos
 
     diagnostics_node = Node(
         package="alliander_diagnostics",

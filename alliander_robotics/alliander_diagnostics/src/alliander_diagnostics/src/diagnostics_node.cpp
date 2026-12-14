@@ -33,6 +33,16 @@ DiagnosticsNode::DiagnosticsNode(rclcpp::Node::SharedPtr node) : node_(node) {
     config.stale_timeout =
         node_->get_parameter(module + ".stale_timeout").as_int();
 
+    std::string qos = node_->get_parameter(module + ".qos").as_string();
+    std::transform(qos.begin(), qos.end(), qos.begin(), [](unsigned char c) {
+      return static_cast<char>(std::tolower(c));
+    });
+    if (qos == "reliable") {
+      config.qos = QoS::Reliable;
+    } else {
+      config.qos = QoS::SensorData;
+    }
+
     if (msg_type == "gps") {
       diagnostics_modules.push_back(
           std::make_shared<GpsDiagnostics>(node_, config));
