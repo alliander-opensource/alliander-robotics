@@ -122,6 +122,7 @@ class DiagnosticConfig(Config):
         warning_timeout (int): Timeout in ms before transitioning to a WARN status.
         error_timeout (int): Timeout in ms before transitioning to a ERROR status.
         stale_timeout (int): Timeout in ms before transitioning to a STALE status.
+        qos (Literal["SensorData", "Reliable"]): QoS settings for topic (large messages need QoS.Reliable).
     """
 
     name: str = ""
@@ -130,6 +131,7 @@ class DiagnosticConfig(Config):
     warning_timeout: int = 100
     error_timeout: int = 1000
     stale_timeout: int = 5000
+    qos: Literal["SensorData", "Reliable"] = "SensorData"
 
 
 # General platform definition:
@@ -284,6 +286,7 @@ class Nav2Config(Config):
             warning_timeout=1000,
             error_timeout=3000,
             stale_timeout=10000,
+            qos="Reliable",
         )
     )
 
@@ -476,10 +479,11 @@ class Camera(Platform):
         default_factory=lambda: DiagnosticConfig(
             name="camera",
             msg_type="compressed_image",
-            topic="image/color/compressed",
+            topic="color/image/compressed",
             warning_timeout=1000,
             error_timeout=3000,
             stale_timeout=10000,
+            qos="SensorData",
         )
     )
 
@@ -498,10 +502,11 @@ class ThermalCamera(Platform):
         default_factory=lambda: DiagnosticConfig(
             name="thermal_camera",
             msg_type="compressed_image",
-            topic="image/thermal/compressed",
+            topic="thermal/image/compressed",
             warning_timeout=1000,
             error_timeout=3000,
             stale_timeout=10000,
+            qos="SensorData",
         )
     )
 
@@ -528,6 +533,7 @@ class Lidar(Platform):
             warning_timeout=500,
             error_timeout=2000,
             stale_timeout=5000,
+            qos="SensorData",
         )
     )
 
@@ -572,6 +578,7 @@ class GPS(Platform):
             warning_timeout=500,
             error_timeout=2000,
             stale_timeout=5000,
+            qos="SensorData",
         )
     )
 
@@ -597,6 +604,7 @@ class IMU(Platform):
             warning_timeout=200,
             error_timeout=2000,
             stale_timeout=5000,
+            qos="SensorData",
         )
     )
 

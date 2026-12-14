@@ -7,10 +7,16 @@
 #include <rcl/time.h>
 
 #include <chrono>
+#include <cstdint>
 #include <diagnostic_msgs/msg/diagnostic_status.hpp>
 #include <mutex>
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp/timer.hpp>
+
+/**
+ * @brief Enum indicating QoS for subscribers.
+ */
+enum class QoS : std::uint8_t { SensorData, Reliable };
 
 /**
  * @brief Configuration for a diagnostics instance.
@@ -33,6 +39,9 @@ struct DiagnosticsConfig {
 
   /// Timeout before reporting a stale status, in milliseconds.
   uint32_t stale_timeout;
+
+  /// QoS settings for topic (use Reliable for large messages).
+  QoS qos;
 };
 
 /**
@@ -92,13 +101,19 @@ class Diagnostics : public BaseDiagnostics {
                 " - topic: %s\n"
                 " - warning timeout: %u ms\n"
                 " - error timeout: %u ms\n"
-                " - stale timeout: %u ms",
+                " - stale timeout: %u ms\n"
+                " - QoS (0 = SensorData, 1 = Reliable): %hhu",
                 config.name.c_str(), config.hardware_id.c_str(),
                 config.topic.c_str(), config.warning_timeout,
-                config.error_timeout, config.stale_timeout);
+                config.error_timeout, config.stale_timeout,
+                static_cast<std::uint8_t>(config.qos));
 
+    rclcpp::QoS qos = rclcpp::SensorDataQoS();
+    if (config.qos == QoS::Reliable) {
+      qos.reliable();
+    }
     sub_ = node_->create_subscription<T>(
-        config.topic, rclcpp::SensorDataQoS(),
+        config.topic, qos,
         [this](const typename T::SharedPtr msg) { callback(msg); });
   }
 
