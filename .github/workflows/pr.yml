@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
       - id: variables
-        run: uv run github.py --select-components changed
+        run: uv run --no-build github.py --select-components changed
 
   build-ubuntu:
     needs: select-components
@@ -223,7 +223,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
       - name: Run linting in alliander_tests container
-        run: uv run start.py --linting
+        run: uv run --no-build start.py --linting
 
   test:
     needs:
@@ -256,7 +256,7 @@ jobs:
           password: ${{ secrets.DOCKER_TOKEN }}
       - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
       - name: Run tests in alliander_tests container
-        run: uv run start.py --pytest-no-nvidia
+        run: uv run --no-build start.py --pytest-no-nvidia
       - run: |
           echo "Disk space after tests:"
           df -h /
@@ -292,7 +292,7 @@ jobs:
           expected: ${{ matrix.runner }}
       - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
       - id: select
-        run: uv run github.py --select-components changed
+        run: uv run --no-build github.py --select-components changed
       - name: Build images locally
         uses: $/.github/actions/build-local
         with:
@@ -303,9 +303,9 @@ jobs:
           cuda-components: ${{ steps.select.outputs.CUDA_COMPONENTS }}
       - name: Run linting in alliander_tests container
         if: ${{ contains(matrix.runner, 'x64') }}
-        run: uv run start.py --linting
+        run: uv run --no-build start.py --linting
       - name: Run tests in alliander_tests container
-        run: uv run start.py --pytest-no-nvidia
+        run: uv run --no-build start.py --pytest-no-nvidia
       - run: |
           echo "Disk space after tests:"
           df -h /

@@ -35,4 +35,4 @@ jobs:
           https://hub.docker.com/v2/users/login/ \
           | jq -r .token)" >> $GITHUB_OUTPUT
       - name: Remove tags on Docker Hub
-        run: uv run github.py --remove-tags-on-docker-hub ${{ steps.token.outputs.TOKEN }} --branch "${BRANCH_NAME}"
+        run: uv run --no-build github.py --remove-tags-on-docker-hub ${{ steps.token.outputs.TOKEN }} --branch "${BRANCH_NAME}"
