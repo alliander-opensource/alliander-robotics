@@ -2,9 +2,9 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
-import BackspaceIcon from '@mui/icons-material/Backspace';
+import BackspaceIcon from "@mui/icons-material/Backspace";
 import DeleteIcon from "@mui/icons-material/Delete";
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
 import SaveIcon from "@mui/icons-material/Save";
 import SendIcon from "@mui/icons-material/Send";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
@@ -48,7 +48,11 @@ export function KeepoutZonePanel({
       setMessage(response.message);
     } catch (error) {
       console.warn("Failed to remove keepout zones: ", error);
-      setMessage(error instanceof Error ? error.message : "Failed to remove keepout zones.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to remove keepout zones.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -96,7 +100,9 @@ export function KeepoutZonePanel({
       setMessage(response.message);
     } catch (error) {
       console.warn("Failed to send keepout zone: ", error);
-      setMessage(error instanceof Error ? error.message : "Failed to send keepout zone.");
+      setMessage(
+        error instanceof Error ? error.message : "Failed to send keepout zone.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -110,7 +116,7 @@ export function KeepoutZonePanel({
       setMessage(null);
     }
   };
-  
+
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -151,7 +157,11 @@ export function KeepoutZonePanel({
             <Button
               variant="contained"
               onClick={() => {
-                if (window.confirm(`Clear all ${waypoints.length} keepout points?`)) {
+                if (
+                  window.confirm(
+                    `Clear all ${waypoints.length} keepout points?`,
+                  )
+                ) {
                   wpm.removeWaypoints("keepout");
                   setMessage(null);
                 }
