@@ -193,8 +193,7 @@ bool KeepoutZoneManager::createMask(std::vector<cv::Mat>& contours,
     return false;
   }
 
-  // Check the physical size of the grid. Computed in double to avoid integer
-  // overflow, and independent of the resolution.
+  // Check the physical size of the grid.
   const double width_m = static_cast<double>(bounding_box.width) * resolution_;
   const double height_m =
       static_cast<double>(bounding_box.height) * resolution_;
@@ -210,22 +209,6 @@ bool KeepoutZoneManager::createMask(std::vector<cv::Mat>& contours,
 
   const std::size_t cell_count =
       static_cast<std::size_t>(bounding_box.width) * bounding_box.height;
-
-  // // Calculate the required grid dimensions.
-  // // constexpr std::size_t max_nr_grid_cells = 10'000'000;
-
-  // if (bounding_box.width < 1 || bounding_box.height < 1) {
-  //   RCLCPP_ERROR(get_logger(), "Keepout grid dimensions are invalid.");
-  //   return false;
-  // }
-
-  // const std::size_t cell_count =
-  //     static_cast<std::size_t>(bounding_box.width) * bounding_box.height;
-
-  // // if (cell_count > max_nr_grid_cells) {
-  // //   RCLCPP_ERROR(get_logger(), "Keepout grid dimensions are too large.");
-  // //   return false;
-  // // }
 
   // Calculate the grid origin in metres.
   new_origin_x = bounding_box.x * resolution_;
