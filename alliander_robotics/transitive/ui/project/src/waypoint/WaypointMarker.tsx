@@ -48,7 +48,7 @@ export function WaypointMarker({
           wpm.updateWaypoint(wp);
         },
         click: click_function,
-        contextmenu: is_keepout ? undefined : () => wpm.removeWaypoint(wp),
+        contextmenu: () => wpm.removeWaypoint(wp),
       }}
     />
   );
