@@ -46,7 +46,10 @@ export function downloadWaypoints(
   }
 }
 
-export async function readWaypointsFile(group: string,file: File): Promise<Waypoint[]> {
+export async function readWaypointsFile(
+  group: string,
+  file: File,
+): Promise<Waypoint[]> {
   const text = await file.text();
   return parseWaypoints(group, text);
 }
