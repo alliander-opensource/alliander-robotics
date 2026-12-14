@@ -5,14 +5,17 @@
 import BackspaceIcon from '@mui/icons-material/Backspace';
 import DeleteIcon from "@mui/icons-material/Delete";
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
+import SaveIcon from "@mui/icons-material/Save";
 import SendIcon from "@mui/icons-material/Send";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Stack from "@mui/material/Stack";
-import { useState } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { useRos } from "../capabilities/RosTool";
 import type { Ros } from "../ros/ros";
 import type { Status } from "../status";
+import { downloadWaypoints } from "../waypoint/waypointIO";
 import "./panels.css";
 
 export function KeepoutZonePanel({
@@ -27,6 +30,7 @@ export function KeepoutZonePanel({
   const waypoints = wpm.getWaypoints("keepout");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const removeZones = async () => {
     setIsSubmitting(true);
@@ -106,6 +110,14 @@ export function KeepoutZonePanel({
       setMessage(null);
     }
   };
+  
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      await wpm.loadWaypointsFromFile("keepout", file);
+    }
+    e.target.value = "";
+  };
 
   const handle_click = () => {
     status.setPanel("keepout");
@@ -120,45 +132,71 @@ export function KeepoutZonePanel({
     <Card className={classes.join(" ")} onClick={handle_click}>
       <div>
         <div className="sectionTitle">Keepout Zones</div>
-        <Stack direction="row" spacing={1}>
-          <Button
-            variant="contained"
-            onClick={sendZone}
-            disabled={waypoints.length < 3 || isSubmitting}
-          >
-            <SendIcon />
-          </Button>
-          <Button
-            variant="contained"
-            onClick={undoLastWaypoint}
-            disabled={waypoints.length < 1 || isSubmitting}
-          >
-            <BackspaceIcon />
-          </Button>
-          <Button
-            variant="contained"
-            onClick={() => {
-              if (window.confirm(`Clear all ${waypoints.length} keepout points?`)) {
-                wpm.removeWaypoints("keepout");
-                setMessage(null);
-              }
-            }}
-            disabled={waypoints.length === 0}
-          >
-            <DeleteIcon />
-          </Button>
-          <Button
-            variant="contained"
-            onClick={() => {
-              if (window.confirm("Clear all keepout zones?")) {
-                void removeZones();
-                setMessage(null);
-              }
-            }}
-            disabled={isSubmitting}
-          >
-            <DeleteForeverIcon />
-          </Button>
+        <Stack spacing={1}>
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="contained"
+              onClick={sendZone}
+              disabled={waypoints.length < 3 || isSubmitting}
+            >
+              <SendIcon />
+            </Button>
+            <Button
+              variant="contained"
+              onClick={undoLastWaypoint}
+              disabled={waypoints.length < 1 || isSubmitting}
+            >
+              <BackspaceIcon />
+            </Button>
+            <Button
+              variant="contained"
+              onClick={() => {
+                if (window.confirm(`Clear all ${waypoints.length} keepout points?`)) {
+                  wpm.removeWaypoints("keepout");
+                  setMessage(null);
+                }
+              }}
+              disabled={waypoints.length === 0}
+            >
+              <DeleteIcon />
+            </Button>
+            <Button
+              variant="contained"
+              onClick={() => {
+                if (window.confirm("Clear all keepout zones?")) {
+                  void removeZones();
+                  setMessage(null);
+                }
+              }}
+              disabled={isSubmitting}
+            >
+              <DeleteForeverIcon />
+            </Button>
+          </Stack>
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="contained"
+              type="button"
+              onClick={() => downloadWaypoints(waypoints)}
+              disabled={waypoints.length === 0}
+            >
+              <SaveIcon />
+            </Button>
+            <Button
+              variant="contained"
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <UploadFileIcon />
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileChange}
+              hidden
+            />
+          </Stack>
         </Stack>
         {message ? <div className="keepoutMessage">{message}</div> : null}
       </div>
