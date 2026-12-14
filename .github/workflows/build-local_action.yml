@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: Alliander N. V.
+#
+# SPDX-License-Identifier: Apache-2.0
+name: build-local
+description: >
+  Build images on the runner without registry credentials (fork PRs).
+  Mirrors deploy-image (components.yml, build args, registry cache), but only
+  reads the cache and only pushes to the job-local registry at localhost:5000.
+  Resulting images are tagged `<repository>:<image-tag>` in the local Docker daemon.
+inputs:
+  runner:
+    description: "Runner name, used to determine the architecture."
+    required: true
+  image-tag:
+    description: "Local tag for the built images."
+    required: true
+  rebuild-core:
+    description: "'true' if base/cuda must be rebuilt."
+    required: true
+  ubuntu-components:
+    description: "JSON list of ubuntu components to build."
+    required: true
+  cuda-components:
+    description: "JSON list of cuda components to build."
+    required: true
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Docker Buildx
+      uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+      with:
+        driver-opts: network=host # reach the job-local registry at localhost:5000
+    - name: Build images
+      shell: bash
+      env:
+        RUNNER: ${{ inputs.runner }}
+        IMAGE_TAG: ${{ inputs.image-tag }}
+        REBUILD_CORE: ${{ inputs.rebuild-core }}
+        UBUNTU_COMPONENTS: ${{ inputs.ubuntu-components }}
+        CUDA_COMPONENTS: ${{ inputs.cuda-components }}
+      run: |
+        set -euo pipefail
+        if [[ "${RUNNER}" == *"-arm"* ]]; then arch=arm64; else arch=amd64; fi
+        cfg=alliander_robotics/components.yml
+        local_reg=localhost:5000
+        declare -A local_ref
+
+        # build <component>
+        build() {
+          local comp="$1" repo base dockerfile base_ref
+          [[ "$comp" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Invalid component: $comp" >&2; exit 1; }
+          repo=$(yq ".${comp}.repository" "$cfg")
+          base=$(yq ".${comp}.base_image" "$cfg")
+          dockerfile="alliander_robotics/$(yq ".${comp}.dockerfile" "$cfg")"
+          # fresh base/cuda if built, else public :latest
+          base_ref="${local_ref[$base]:-${base}:latest}"
+
+          echo "::group::Build ${comp} (${arch}) on ${base_ref}"
+          docker buildx build . \
+            --file "$dockerfile" \
+            --build-arg "BASE_IMAGE=${base_ref}" \
+            --build-arg "SRC_DIRECTORY=alliander_robotics" \
+            --cache-from "type=registry,ref=${repo}:latest-${arch}-cache" \
+            --cache-from "type=registry,ref=${base}:latest-${arch}-cache" \
+            --tag "${local_reg}/${comp}:local" \
+            --push
+          docker pull --quiet "${local_reg}/${comp}:local"
+          docker tag "${local_reg}/${comp}:local" "${repo}:${IMAGE_TAG}"
+          local_ref[$repo]="${local_reg}/${comp}:local"
+          echo "::endgroup::"
+        }
+
+        if [[ "$REBUILD_CORE" == "true" ]]; then
+          build base
+          if [[ "$(jq 'length' <<<"$CUDA_COMPONENTS")" -gt 0 ]]; then build cuda; fi
+        fi
+        for comp in $(jq -r '.[]' <<<"$UBUNTU_COMPONENTS") $(jq -r '.[]' <<<"$CUDA_COMPONENTS"); do
+          build "$comp"
+        done
+        docker image ls
