@@ -35,8 +35,8 @@ export function DockPanel({ status }: Readonly<{ status: Status }>) {
           <TableBody sx={{ "& .MuiTableCell-root": { padding: "0px 2px" } }}>
             <TableRow>
               <TableCell>{"🏠"}</TableCell>
-              <TableCell>{wp.lat.toFixed(2)}</TableCell>
-              <TableCell>{wp.lng.toFixed(2)}</TableCell>
+              <TableCell>{wp.lat?.toFixed(2)}</TableCell>
+              <TableCell>{wp.lng?.toFixed(2)}</TableCell>
               <TableCell>{wp.rot_str()}</TableCell>
               <TableCell>
                 <ButtonGroup>

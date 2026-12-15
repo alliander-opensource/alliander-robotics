@@ -4,15 +4,22 @@
 
 let nextId = 0;
 
+const waypointGroup = {
+  robot: "robot",
+  route: "route",
+  dock: "dock",
+} as const;
+export type waypointGroup = (typeof waypointGroup)[keyof typeof waypointGroup];
+
 export class Waypoint {
   readonly id: number;
-  group: string | null;
+  group: waypointGroup;
   lat: number | null;
   lng: number | null;
   rot: number | null;
 
   constructor(
-    group: string,
+    group: waypointGroup,
     lat: number | null = null,
     lng: number | null = null,
     rot: number | null = null,

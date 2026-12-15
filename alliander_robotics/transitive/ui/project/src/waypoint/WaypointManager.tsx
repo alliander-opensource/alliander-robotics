@@ -3,21 +3,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import type { Waypoint } from "./Waypoint";
+import type { Waypoint, waypointGroup } from "./Waypoint";
 import { readWaypointsFile } from "./waypointIO";
 
 export interface WaypointManager {
   waypoints: Map<string, Waypoint[]>;
   addWaypoint: (waypoint: Waypoint) => void;
-  getWaypoint: (group: string, index: number) => Waypoint | null;
-  getWaypoints: (group: string) => Waypoint[];
-  getPendingWaypoints: (group: string) => Waypoint[];
+  getWaypoint: (group: waypointGroup, index: number) => Waypoint | null;
+  getWaypoints: (group: waypointGroup) => Waypoint[];
+  getPendingWaypoints: (group: waypointGroup) => Waypoint[];
   getIndex: (waypoint: Waypoint) => number;
   updateWaypoint: (waypoint: Waypoint) => void;
   reorderWaypoint: (waypoint: Waypoint, direction: "up" | "down") => void;
   removeWaypoint: (waypoint: Waypoint) => void;
-  removeWaypoints: (group: string) => void;
-  loadWaypointsFromFile: (group: string, file: File) => Promise<void>;
+  removeWaypoints: (group: waypointGroup) => void;
+  loadWaypointsFromFile: (group: waypointGroup, file: File) => Promise<void>;
 }
 
 export function WaypointManager(): WaypointManager {
@@ -37,18 +37,18 @@ export function WaypointManager(): WaypointManager {
     setWaypoints(new Map(waypoints));
   };
 
-  const getWaypoints = (group: string) => {
+  const getWaypoints = (group: waypointGroup) => {
     const group_waypoints = waypoints.get(group);
     return group_waypoints ?? [];
   };
 
-  const getPendingWaypoints = (group: string) => {
+  const getPendingWaypoints = (group: waypointGroup) => {
     const group_waypoints = getWaypoints(group);
     // TODO: Filter out waypoints that have been reached or completed.
     return group_waypoints;
   };
 
-  const getWaypoint = (group: string, index: number) => {
+  const getWaypoint = (group: waypointGroup, index: number) => {
     const group_waypoints = getWaypoints(group);
     if (!group_waypoints) return null;
     if (index < 0 || index >= group_waypoints.length) return null;
@@ -89,7 +89,7 @@ export function WaypointManager(): WaypointManager {
     setWaypoints(new Map(waypoints));
   };
 
-  const removeWaypoints = (group: string) => {
+  const removeWaypoints = (group: waypointGroup) => {
     if (!group) return;
     waypoints.delete(group);
     setWaypoints(new Map(waypoints));
@@ -106,7 +106,7 @@ export function WaypointManager(): WaypointManager {
     setWaypoints(new Map(waypoints));
   };
 
-  const loadWaypointsFromFile = async (group: string, file: File) => {
+  const loadWaypointsFromFile = async (group: waypointGroup, file: File) => {
     try {
       const group_waypoints = await readWaypointsFile(group, file);
       for (const wp of group_waypoints) {
