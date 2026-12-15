@@ -2,6 +2,7 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
+import Card from "@mui/material/Card";
 import { HealthMonitor } from "../capabilities/HealthMonitor";
 import { RosTool } from "../capabilities/RosTool";
 import { Teleoperation } from "../capabilities/Teleoperation";
@@ -18,7 +19,7 @@ export function WindowsPanel({
   const healthMonitor = <HealthMonitor device={device} ros={ros} />;
 
   return (
-    <div className="panelRow">
+    <Card className="panelRow">
       <div className="sectionTitle">Windows</div>
       <FloatingPanel
         label="Teleoperation"
@@ -31,6 +32,6 @@ export function WindowsPanel({
         content={healthMonitor}
       />
       <FloatingPanel label="ROS Tool" device={device} content={rosTool} />
-    </div>
+    </Card>
   );
 }
