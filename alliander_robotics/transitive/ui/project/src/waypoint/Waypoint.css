@@ -30,6 +30,10 @@ SPDX-License-Identifier: Apache-2.0
   background: black;
 }
 
+.waypoint-marker.keepout {
+  background: #ce13be;
+}
+
 .waypoint-marker.reached {
   background: #757575;
 }
@@ -43,8 +47,4 @@ SPDX-License-Identifier: Apache-2.0
   width: 100px;
   margin-left: -38px;
   margin-top: -38px;
-}
-
-.waypoint-marker.keepout {
-  background: #ce13be;
 }

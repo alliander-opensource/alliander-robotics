@@ -75,6 +75,8 @@ def launch_setup(context: LaunchContext) -> list:  # noqa: PLR0912, PLR0915
             plugins.remove("static_layer")
         if nav2.gps:
             lifecycle_nodes_names.extend(["keepout_costmap_filter_info_server"])
+        else:
+            plugins.remove("keepout_filter")
 
         lifecycle_nodes_names.extend(
             [

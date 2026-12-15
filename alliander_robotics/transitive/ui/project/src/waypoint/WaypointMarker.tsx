@@ -39,7 +39,6 @@ export function WaypointMarker({
       icon={icon}
       zIndexOffset={zindex}
       draggable={draggable}
-      bubblingMouseEvents={!is_keepout}
       eventHandlers={{
         dragend: (e) => {
           const latlng = e.target.getLatLng();
