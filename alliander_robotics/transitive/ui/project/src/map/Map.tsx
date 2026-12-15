@@ -128,14 +128,14 @@ export function MapComponent({
     keepout_polygon = (
       <Polygon
         positions={keepout_positions}
-        pathOptions={{ color: "#ce13be" }}
+        pathOptions={{ color: "#ce13be", fillRule: "nonzero" }}
       />
     );
   } else if (keepout_positions.length >= 2) {
     keepout_polygon = (
       <Polyline
         positions={keepout_positions}
-        pathOptions={{ color: "#ce13be" }}
+        pathOptions={{ color: "#ce13be", fillRule: "nonzero" }}
       />
     );
   }
