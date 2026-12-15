@@ -14,7 +14,6 @@ from launch.actions import OpaqueFunction
 from launch_ros.actions import Node, SetParameter
 
 platform_arg = LaunchArgument("platform_config", "")
-platform_list_arg = LaunchArgument("platform_list", "")
 
 
 def camel_to_snake(text: str) -> str:

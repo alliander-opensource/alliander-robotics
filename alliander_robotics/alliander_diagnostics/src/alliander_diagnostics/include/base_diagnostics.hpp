@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: Alliander N. V.
+//
 // SPDX-License-Identifier: Apache-2.0
 
 #ifndef BASE_DIAGNOSTICS_HPP_
