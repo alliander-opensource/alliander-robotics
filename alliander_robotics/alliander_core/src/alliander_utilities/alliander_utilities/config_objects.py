@@ -442,7 +442,7 @@ class Vehicle(Platform):
             list[DiagnosticConfig]: The enabled diagnostic configurations.
         """
         configs = super().diagnostic_configs
-        if self.nav2_config.navigation and self.nav2_config.costmap_diagnostic.topic:
+        if self.nav2_config.navigation:
             configs.append(self.nav2_config.costmap_diagnostic)
         return configs
 
@@ -491,7 +491,6 @@ class Camera(Platform):
             warning_timeout=1000,
             error_timeout=3000,
             stale_timeout=10000,
-            qos="SensorData",
         )
     )
 
@@ -514,7 +513,6 @@ class ThermalCamera(Platform):
             warning_timeout=1000,
             error_timeout=3000,
             stale_timeout=10000,
-            qos="SensorData",
         )
     )
 
@@ -541,7 +539,6 @@ class Lidar(Platform):
             warning_timeout=500,
             error_timeout=2000,
             stale_timeout=5000,
-            qos="SensorData",
         )
     )
 
@@ -586,7 +583,6 @@ class GPS(Platform):
             warning_timeout=500,
             error_timeout=2000,
             stale_timeout=5000,
-            qos="SensorData",
         )
     )
 
@@ -612,7 +608,6 @@ class IMU(Platform):
             warning_timeout=200,
             error_timeout=2000,
             stale_timeout=5000,
-            qos="SensorData",
         )
     )
 

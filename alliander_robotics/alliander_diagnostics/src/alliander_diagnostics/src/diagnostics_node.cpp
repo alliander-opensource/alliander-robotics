@@ -4,9 +4,6 @@
 
 #include "diagnostics_node.hpp"
 
-#include "base_diagnostics.hpp"
-#include "sensor_msgs/msg/point_cloud2.hpp"
-
 DiagnosticsNode::DiagnosticsNode(rclcpp::Node::SharedPtr node) : node_(node) {
   pub_diag = node_->create_publisher<diagnostic_msgs::msg::DiagnosticArray>(
       "/diagnostics", 10);
