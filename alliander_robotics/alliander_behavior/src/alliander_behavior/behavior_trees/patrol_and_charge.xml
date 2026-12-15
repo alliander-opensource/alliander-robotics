@@ -8,43 +8,43 @@ SPDX-License-Identifier: Apache-2.0
   <BehaviorTree ID="PatrolAndCharge">
     <Sequence>
       <!-- Tree init logic here instead of generic behavior_executor -->
-      <Script name="InitRoute" code="route_size := 0; waypoint_index := 0; navigation_failures := 0"/>
+      <Script name="InitRoute" code="route_size := 0; waypoint_index := 0; navigation_failures := 0" />
 
       <Repeat num_cycles="-1">
-	<!-- ReactiveFallback: keep Patrolling until one of the earlier childs returns SUCCESS --> 
+        <!-- ReactiveFallback: keep Patrolling until one of the earlier childs returns SUCCESS -->
         <ReactiveFallback>
-	  <!-- We need to charge, go to dock -->
-          <SubTree ID="Charge" _autoremap="true"/>
+          <!-- We need to charge, go to dock -->
+          <SubTree ID="Charge" _autoremap="true" />
 
-	  <!-- Fault state from diagnostics, stop navigation -->
-          <SubTree ID="EvaluateDiagnostics" _autoremap="true"/>
+          <!-- Fault state from diagnostics, stop navigation -->
+          <SubTree ID="EvaluateDiagnostics" _autoremap="true" />
 
           <Sequence name="StopCurrentRoute">
-            <TriggerReceived name="StopRequested" service_name="stop_navigation"/>
-            <Script code="route_size := 0"/>
-            <PublishStatus message="Navigation stopped"/>
+            <TriggerReceived name="StopRequested" service_name="stop_navigation" />
+            <Script code="route_size := 0" />
+            <PublishStatus message="Navigation stopped" />
           </Sequence>
 
           <!-- A new route will not interrupt Charge with this design -->
           <Sequence name="ApplyNewRoute">
-            <ReceiveRoute topic_name="waypoints" route="{route}" route_size="{route_size}"/>
-            <Script code="waypoint_index := 0; navigation_failures := 0"/>
-            <PublishStatus message="New route received"/>
-	  </Sequence>
-
-	  <!-- Follow single waypoint from Rviz -->
-	  <SubTree ID="GoToGoalPose" _autoremap="true"/>
-
-	  <!-- Patrol, but only if we have a route -->
-          <Sequence name="PatrolIfRoute">
-            <ScriptCondition code="route_size > 1"/>
-            <SubTree ID="Patrol" _autoremap="true"/>
+            <ReceiveRoute topic_name="waypoints" route="{route}" route_size="{route_size}" />
+            <Script code="waypoint_index := 0; navigation_failures := 0" />
+            <PublishStatus message="New route received" />
           </Sequence>
 
-	  <!-- If nothing else, idle -->
+          <!-- Follow single waypoint from Rviz -->
+          <SubTree ID="GoToGoalPose" _autoremap="true" />
+
+          <!-- Patrol, but only if we have a route -->
+          <Sequence name="PatrolIfRoute">
+            <ScriptCondition code="route_size > 1" />
+            <SubTree ID="Patrol" _autoremap="true" />
+          </Sequence>
+
+          <!-- If nothing else, idle -->
           <Sequence name="Idle">
-            <PublishStatus message="Idle: waiting for route"/>
-            <Sleep msec="5000"/>
+            <PublishStatus message="Idle: waiting for route" />
+            <Sleep msec="5000" />
           </Sequence>
         </ReactiveFallback>
       </Repeat>
