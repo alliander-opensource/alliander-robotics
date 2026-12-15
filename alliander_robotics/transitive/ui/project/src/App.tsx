@@ -2,40 +2,49 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import { RosProvider } from "./capabilities/RosTool";
 import { MapComponent } from "./map/Map";
 import type { Device } from "./missionHelpers";
 import { ControlPanel } from "./panels/ControlPanel";
 import { DevicePanel } from "./panels/DevicePanel";
+import { DockPanel } from "./panels/DockPanel";
 import { MissionPanel } from "./panels/MissionPanel";
+import { RoutePanel } from "./panels/RoutePanel";
 import { StatusPanel } from "./panels/StatusPanel";
-import { WaypointPanel } from "./panels/WaypointPanel";
 import { WindowsPanel } from "./panels/WindowsPanel";
 import { createRos } from "./ros/ros";
 import { Status } from "./status";
-import { useWaypoints } from "./waypoint/useWaypoints";
+import { Waypoint } from "./waypoint/Waypoint";
 
 const DEFAULT_DEVICE: Device = "simulation";
 
 function App() {
   const [device, setDevice] = useState<Device>(DEFAULT_DEVICE);
-  const [status] = useState<Status>(() => new Status());
-  const namespace = device === "lynx" ? "lynx" : "panther";
-  const ros = createRos(namespace);
-  const wp = useWaypoints(ros, status);
+  const status = Status();
+  status.namespace = device === "lynx" ? "lynx" : "panther";
+
+  // Initialize the robot waypoint:
+  const wpm_ref = useRef(status.waypointManager);
+  useEffect(() => {
+    wpm_ref.current.addWaypoint(new Waypoint("robot"));
+  }, []);
+
+  // Start ROS:
+  const ros = createRos(status);
 
   // UI Components:
-  const map = <MapComponent ros={ros} wp={wp} />;
+  const map = <MapComponent status={status} ros={ros} />;
 
   // Panels:
   const devicePanel = <DevicePanel device={device} setDevice={setDevice} />;
   const windowsPanel = <WindowsPanel device={device} ros={ros} />;
-  const statusPanel = <StatusPanel ros={ros} />;
+  const statusPanel = <StatusPanel ros={ros} status={status} />;
   const controlPanel = <ControlPanel ros={ros} />;
-  const missionPanel = <MissionPanel ros={ros} wp={wp} status={status} />;
-  const waypointPanel = <WaypointPanel wp={wp} />;
+  const missionPanel = <MissionPanel ros={ros} status={status} />;
+  const waypointPanel = <RoutePanel status={status} />;
+  const dockPanel = <DockPanel status={status} />;
 
   // Sections:
   const mapSection = <div className="mapSection">{map}</div>;
@@ -47,6 +56,7 @@ function App() {
       {controlPanel}
       {missionPanel}
       {waypointPanel}
+      {dockPanel}
     </div>
   );
 

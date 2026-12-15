@@ -2,16 +2,25 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
+import Card from "@mui/material/Card";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import Table from "react-bootstrap/esm/Table";
 import type { Ros } from "../ros/ros";
+import type { Status } from "../status";
 import "./panels.css";
 
-export function StatusPanel({ ros }: Readonly<{ ros: Ros }>) {
+export function StatusPanel({
+  ros,
+  status,
+}: Readonly<{ ros: Ros; status: Status }>) {
+  const wpm = status.waypointManager;
+  const wp_robot = wpm.getWaypoint("robot", 0);
+  const heading = wp_robot?.rot_str();
+
   return (
-    <div className="panelRow">
+    <Card className="panelRow">
       <div className="sectionTitle">Status</div>
       <Table>
         <TableBody sx={{ "& .MuiTableCell-root": { py: 0.25 } }}>
@@ -29,12 +38,10 @@ export function StatusPanel({ ros }: Readonly<{ ros: Ros }>) {
           </TableRow>
           <TableRow>
             <TableCell>Heading:</TableCell>
-            <TableCell>
-              {`${String(ros.subscriptions.heading?.toFixed(0))}°`}
-            </TableCell>
+            <TableCell>{heading}</TableCell>
           </TableRow>
         </TableBody>
       </Table>
-    </div>
+    </Card>
   );
 }

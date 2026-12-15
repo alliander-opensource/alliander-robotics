@@ -2,8 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Waypoint } from "./waypoints";
-import { newWaypoint } from "./waypoints";
+import { Waypoint, type waypointGroup } from "./Waypoint";
 
 export function serializeWaypoints(waypoints: Waypoint[]): string {
   return JSON.stringify(
@@ -13,7 +12,7 @@ export function serializeWaypoints(waypoints: Waypoint[]): string {
   );
 }
 
-export function parseWaypoints(json: string): Waypoint[] {
+export function parseWaypoints(group: waypointGroup, json: string): Waypoint[] {
   const raw: unknown = JSON.parse(json);
   if (!Array.isArray(raw)) {
     throw new TypeError("Invalid waypoints file: expected an array");
@@ -25,7 +24,7 @@ export function parseWaypoints(json: string): Waypoint[] {
         "Invalid waypoints file: each entry needs numeric lat/lng",
       );
     }
-    return newWaypoint(lat, lng, rot);
+    return new Waypoint(group, lat, lng, rot);
   });
 }
 
@@ -47,7 +46,10 @@ export function downloadWaypoints(
   }
 }
 
-export async function readWaypointsFile(file: File): Promise<Waypoint[]> {
+export async function readWaypointsFile(
+  group: waypointGroup,
+  file: File,
+): Promise<Waypoint[]> {
   const text = await file.text();
-  return parseWaypoints(text);
+  return parseWaypoints(group, text);
 }
