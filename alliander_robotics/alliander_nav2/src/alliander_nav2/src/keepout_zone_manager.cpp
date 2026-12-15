@@ -178,6 +178,45 @@ bool KeepoutZoneManager::collectLocalContours(
   return true;
 }
 
+void KeepoutZoneManager::fillZone(cv::Mat& mask, const cv::Mat& contour,
+                                  int value) const {
+  std::vector<cv::Point> waypoints;
+  contour.reshape(2, static_cast<int>(contour.total())).copyTo(waypoints);
+
+  const cv::Rect zone_bounds = cv::boundingRect(waypoints);
+
+  for (int y = zone_bounds.y; y < zone_bounds.br().y; ++y) {
+    // Signed edge crossings per column on this row.
+    std::vector<int> crossings(zone_bounds.width);
+
+    cv::Point start = waypoints.back();
+    for (const cv::Point& end : waypoints) {
+      if ((start.y <= y) != (end.y <= y)) {  // edge crosses this row
+        const double x = start.x + double(y - start.y) * (end.x - start.x) /
+                                       (end.y - start.y);
+        // Determine how the outline loops around the point:
+        // Downward edge = +1, upward edge = -1.
+        crossings[static_cast<int>(std::ceil(x)) - zone_bounds.x] +=
+            end.y > start.y ? 1 : -1;
+      }
+      start = end;
+    }
+
+    // Running sum of the crossings: non-zero means inside, and edges running in
+    // opposite directions cancel out.
+    int coverage = 0;
+    for (int x = 0; x < zone_bounds.width; ++x) {
+      coverage += crossings[x];
+      if (coverage) {
+        mask.at<uchar>(y, zone_bounds.x + x) = value;
+      }
+    }
+  }
+
+  cv::polylines(mask, std::vector<std::vector<cv::Point>>{waypoints}, true,
+                cv::Scalar(value), 1, cv::LINE_8);
+}
+
 bool KeepoutZoneManager::createMask(std::vector<cv::Mat>& contours,
                                     std::vector<int8_t>& new_mask,
                                     int& new_width, int& new_height,
@@ -231,7 +270,9 @@ bool KeepoutZoneManager::createMask(std::vector<cv::Mat>& contours,
   }
 
   // Fill the mask with all keepout contours.
-  cv::fillPoly(mask, contours, cv::Scalar(100));
+  for (const auto& contour : contours) {
+    fillZone(mask, contour, 100);
+  }
 
   new_width = bounding_box.width;
   new_height = bounding_box.height;

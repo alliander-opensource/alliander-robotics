@@ -153,6 +153,15 @@ class KeepoutZoneManager : public rclcpp::Node {
   bool collectLocalContours(std::vector<cv::Mat>& contours) const;
 
   /**
+   * @brief Fills a single zone contour in the mask using the non-zero rule.
+   *
+   * @param mask Mask (CV_8SC1) that is modified in place.
+   * @param contour Zone contour as integer points in mask cell coordinates.
+   * @param value Value written to every cell covered by the contour.
+   */
+  void fillZone(cv::Mat& mask, const cv::Mat& contour, int value) const;
+
+  /**
    * @brief Creates an occupancy grid containing all provided contours.
    *
    * @param contours Contours to rasterize. Their coordinates are shifted
