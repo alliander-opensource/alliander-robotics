@@ -272,7 +272,10 @@ class Compose:
         ]
 
         # Use the branch tag if the package has changes:
-        name_branch = subprocess.getoutput("git rev-parse --abbrev-ref HEAD")
+        # ALLIANDER_IMAGE_TAG overrides the branch name. This is used in fork-PR builds
+        name_branch = os.environ.get("ALLIANDER_IMAGE_TAG") or subprocess.getoutput(
+            "git rev-parse --abbrev-ref HEAD"
+        )
         if (
             not set({package, "alliander_core"}).isdisjoint(self.changed_packages)
             and name_branch != "main"
@@ -353,6 +356,9 @@ class Compose:
             env_vars.append(f"HOME_DIR={Compose.home_dir}")
         if service_type == "pytest-no-nvidia":
             env_vars.append("NO_NVIDIA=true")
+        # propagate image tag to use locally-built containers if needed
+        if image_tag := os.environ.get("ALLIANDER_IMAGE_TAG"):
+            env_vars.append(f"ALLIANDER_IMAGE_TAG={image_tag}")
         service["environment"] = env_vars
 
     @staticmethod
