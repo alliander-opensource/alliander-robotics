@@ -3,7 +3,6 @@
 // # SPDX-License-Identifier: Apache-2.0
 #pragma once
 
-#include <alliander_behavior/status_logger.hpp>
 #include <atomic>
 #include <behaviortree_ros2/tree_execution_server.hpp>
 #include <chrono>
@@ -75,9 +74,6 @@ class BehaviorExecutor : public BT::TreeExecutionServer {
    */
   void scheduleAutostart(const std::string& tree_name,
                          std::chrono::seconds discovery_timeout);
-
-  /// Allows logging BT state transitions in ROS.
-  std::unique_ptr<RosStatusLogger> status_logger_;
 
   /// Boolean indicating whether a tree is currently running.
   std::atomic<bool> tree_active_{false};

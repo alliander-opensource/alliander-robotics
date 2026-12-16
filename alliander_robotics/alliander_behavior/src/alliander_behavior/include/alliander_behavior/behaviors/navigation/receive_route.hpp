@@ -43,8 +43,9 @@ class ReceiveRoute : public BT::RosTopicSubNode<geographic_msgs::msg::GeoPath> {
   BT::NodeStatus onTick(
       const std::shared_ptr<geographic_msgs::msg::GeoPath>& msg) override {
     if (!msg) return BT::NodeStatus::FAILURE;
-    if (msg->poses.empty()) {
-      RCLCPP_WARN(logger(), "%s: ignoring empty route", name().c_str());
+    if (msg->poses.size() < 2) {
+      RCLCPP_WARN(logger(), "%s: ignoring route with %zu waypoints",
+                  name().c_str(), msg->poses.size());
       return BT::NodeStatus::FAILURE;
     }
     RCLCPP_INFO(logger(), "%s: received route with %zu waypoints",
