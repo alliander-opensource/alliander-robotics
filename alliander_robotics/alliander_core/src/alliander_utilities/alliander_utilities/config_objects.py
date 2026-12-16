@@ -116,7 +116,7 @@ class DiagnosticConfig(Config):
     Attributes:
         name (str): Name of the diagnostic, used to make the status name unique within a platform.
             Defaults to msg_type when empty.
-        msg_type (str): Kind of diagnostic, selecting the message type and checks in the diagnostics node.
+        msg_type (Literal["gps", "imu", "point_cloud", "compressed_image", "costmap"]): Kind of diagnostic, selecting the message type and checks in the diagnostics node.
             One of "gps", "imu", "point_cloud", "compressed_image", "costmap".
         topic (str): Topic to subscribe to, relative to the platform namespace.
         warning_timeout (int): Timeout in ms before transitioning to a WARN status.
@@ -126,7 +126,9 @@ class DiagnosticConfig(Config):
     """
 
     name: str = ""
-    msg_type: str = ""
+    msg_type: Literal["gps", "imu", "point_cloud", "compressed_image", "costmap"] = (
+        "gps"
+    )
     topic: str = ""
     warning_timeout: int = 100
     error_timeout: int = 1000
