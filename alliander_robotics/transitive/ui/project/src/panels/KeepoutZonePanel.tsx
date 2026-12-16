@@ -12,11 +12,12 @@ import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
-import { type ChangeEvent, useRef, useState } from "react";
+import { useState } from "react";
 import { useRos } from "../capabilities/RosTool";
 import type { Ros } from "../ros/ros";
 import type { Status } from "../status";
 import { downloadWaypoints } from "../waypoint/waypointIO";
+import { useWaypointPanel } from "./useWaypointPanel";
 import "./panels.css";
 
 export function KeepoutZonePanel({
@@ -31,7 +32,8 @@ export function KeepoutZonePanel({
   const waypoints = wpm.getWaypoints("keepout");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { fileInputRef, handleFileChange, handlePanelClick, isSelected } =
+    useWaypointPanel(status, "keepout");
 
   const removeZones = async () => {
     setIsSubmitting(true);
@@ -118,25 +120,11 @@ export function KeepoutZonePanel({
     }
   };
 
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      await wpm.loadWaypointsFromFile("keepout", file);
-    }
-    e.target.value = "";
-  };
-
-  const handle_click = () => {
-    status.setPanel("keepout");
-  };
-
-  const classes = ["panelRow"];
-  if (status.panel === "keepout") {
-    classes.push("selected");
-  }
-
   return (
-    <Card className={classes.join(" ")} onClick={handle_click}>
+    <Card
+      className={isSelected ? "panelRow selected" : "panelRow"}
+      onClick={handlePanelClick}
+    >
       <div>
         <div className="sectionTitle">Keepout Zones</div>
         <Stack spacing={1}>

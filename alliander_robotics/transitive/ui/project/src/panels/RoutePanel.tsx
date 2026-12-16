@@ -16,37 +16,24 @@ import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableRow from "@mui/material/TableRow";
 import Tooltip from "@mui/material/Tooltip";
-import { type ChangeEvent, useRef } from "react";
 import ButtonGroup from "react-bootstrap/esm/ButtonGroup";
 import Table from "react-bootstrap/esm/Table";
 import type { Status } from "../status";
 import { downloadWaypoints } from "../waypoint/waypointIO";
+import { useWaypointPanel } from "./useWaypointPanel";
 import "./panels.css";
 
 export function RoutePanel({ status }: Readonly<{ status: Status }>) {
   const wpm = status.waypointManager;
   const waypoints = wpm.getWaypoints("route");
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      await wpm.loadWaypointsFromFile("route", file);
-    }
-    e.target.value = "";
-  };
-
-  const handle_click = () => {
-    status.setPanel("route");
-  };
-
-  const classes = ["panelRow"];
-  if (status.panel === "route") {
-    classes.push("selected");
-  }
+  const { fileInputRef, handleFileChange, handlePanelClick, isSelected } =
+    useWaypointPanel(status, "route");
 
   return (
-    <Card className={classes.join(" ")} onClick={handle_click}>
+    <Card
+      className={isSelected ? "panelRow selected" : "panelRow"}
+      onClick={handlePanelClick}
+    >
       <div>
         <div className="sectionTitle">Route</div>
         <Stack direction="row" spacing={1}>
