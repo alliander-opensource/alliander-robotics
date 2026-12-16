@@ -11,6 +11,7 @@ find_package(ament_cmake REQUIRED)
 # Other dependencies:
 find_package(rclcpp REQUIRED)
 find_package(diagnostic_msgs REQUIRED)
+find_package(nav2_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 
 # C++ executables:
@@ -24,6 +25,7 @@ target_include_directories(${PROJECT_NAME}_node PUBLIC
   $<INSTALL_INTERFACE:include>)
 ament_target_dependencies(${PROJECT_NAME}_node
   diagnostic_msgs
+  nav2_msgs
   rclcpp
   sensor_msgs
 )
