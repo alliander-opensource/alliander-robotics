@@ -274,7 +274,7 @@ jobs:
       contents: read
     env:
       # Used by compose.py instead of the git branch name (because checkout just gives back HEAD)
-      ALLIANDER_IMAGE_TAG: pr-{{ github.event.pull_request.number || github.run_id }}-${{ github.run_attempt }}
+      ALLIANDER_IMAGE_TAG: pr-${{ github.event.pull_request.number || github.run_id }}-${{ github.run_attempt }}
     services:
       # Job-local registry
       registry:
