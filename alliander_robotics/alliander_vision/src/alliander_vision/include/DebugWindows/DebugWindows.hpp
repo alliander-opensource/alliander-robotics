@@ -138,8 +138,6 @@ class Controller {
     cv::setTrackbarPos(name, settings_window, value);
   }
 
-  /** @brief Whether GUI windows and controls are enabled. */
-  bool gui_enabled_ = false;
 };
 
 }  // namespace debug_windows

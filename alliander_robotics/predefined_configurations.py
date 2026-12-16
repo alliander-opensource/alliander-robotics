@@ -28,7 +28,6 @@ from alliander_robotics.alliander_core.src.alliander_utilities.alliander_utiliti
     Vehicle,
     VisualizationConfig,
     link,
-    vision,
 )
 
 ConfigurationFunction = Callable[["PredefinedConfigurations"], None]
@@ -147,6 +146,10 @@ class PredefinedConfigurations:
     def config_realsense(self) -> None:  # noqa: D102
         self.plat_conf.platforms = [Camera("realsense", (0, 0, 0.5))]
         self.sim_conf.world = "walls.sdf"
+
+    @register_configuration("vision")
+    def config_vision(self) -> None:  # noqa: D102
+        self.plat_conf.platforms = [Camera("realsense", (0, 0, 0.5))]
 
     @register_configuration("realsense_apriltag")
     def config_realsense_apriltag(self) -> None:  # noqa: D102

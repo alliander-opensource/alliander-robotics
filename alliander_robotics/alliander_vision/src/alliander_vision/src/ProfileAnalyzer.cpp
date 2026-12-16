@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <opencv2/imgproc.hpp>
 
@@ -28,7 +29,7 @@ Run longest_run(const std::vector<bool>& mask) {
   std::int32_t start = -1;
   const std::int32_t n = static_cast<std::int32_t>(mask.size());
   for (std::int32_t i = 0; i <= n; ++i) {
-    const bool on = i < n && mask[i];
+    const bool on = i < n && mask[static_cast<std::size_t>(i)];
     if (on && start < 0) {
       start = i;
     } else if (!on && start >= 0) {
@@ -54,13 +55,14 @@ std::vector<double> smooth(const std::vector<double>& values,
                            std::int32_t window) {
   const std::int32_t n = static_cast<std::int32_t>(values.size());
   const std::int32_t half = std::max(1, window) / 2;
-  std::vector<double> result(n);
+  std::vector<double> result(values.size());
   for (std::int32_t i = 0; i < n; ++i) {
     double sum = 0.0;
     for (std::int32_t j = -half; j <= half; ++j) {
-      sum += values[std::clamp(i + j, 0, n - 1)];
+      const std::int32_t index = std::clamp(i + j, 0, n - 1);
+      sum += values[static_cast<std::size_t>(index)];
     }
-    result[i] = sum / (2 * half + 1);
+    result[static_cast<std::size_t>(i)] = sum / (2 * half + 1);
   }
   return result;
 }

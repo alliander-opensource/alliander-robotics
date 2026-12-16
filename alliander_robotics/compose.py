@@ -34,6 +34,7 @@ SERVICE = typing.Literal[
     "meta",
     "apriltag",
     "diagnostics",
+    "vision",
 ]
 MODE = typing.Literal[
     "configuration",
@@ -151,7 +152,13 @@ class Compose:
         Raises:
             ValueError: if platform is not provided while a platform is needed.
         """
-        needs_platform = service_type in {"platform", "behavior", "moveit", "nav2"}
+        needs_platform = service_type in {
+            "platform",
+            "behavior",
+            "moveit",
+            "nav2",
+            "vision",
+        }
         if needs_platform and platform is None:
             raise ValueError(f"Platform required for '{service_type}'")
 
@@ -228,6 +235,11 @@ class Compose:
         }
 
         if platform is not None:
+            vision_base_frame = (
+                f"{platform.parent.namespace}/{platform.parent.link}"
+                if platform.parent.link
+                else "map"
+            )
             platform_configs = {
                 "platform": (
                     platform.package(),
@@ -247,6 +259,15 @@ class Compose:
                 "nav2": (
                     "alliander_nav2",
                     f" platform_config:='{platform.to_str()}'",
+                    {"needs_dependency": True},
+                ),
+                "vision": (
+                    "alliander_vision",
+                    (
+                        f" namespace:='{platform.namespace}'"
+                        f" base_frame:='{vision_base_frame}'"
+                        f" camera_frame:='{platform.namespace}/camera_color_optical_frame'"
+                    ),
                     {"needs_dependency": True},
                 ),
             }
@@ -453,6 +474,8 @@ class Compose:
                     if platform.platform_type == "ChargingStation":
                         continue
                     self.add_service(content, "platform", platform)
+                    if platform.package() == "alliander_realsense" and not self.simulator:
+                        self.add_service(content, "vision", platform)
                     if getattr(platform, "behavior", False):
                         self.add_service(content, "behavior", platform)
                     if getattr(platform, "moveit", False):

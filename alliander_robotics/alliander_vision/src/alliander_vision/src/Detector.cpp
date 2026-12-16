@@ -12,85 +12,70 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cv_bridge/cv_bridge.hpp>
 #include <geometry_msgs/msg/point_stamped.hpp>
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <optional>
 #include <stdexcept>
+#include <sensor_msgs/msg/camera_info.hpp>
+#include <sensor_msgs/msg/image.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <thread>
 
-#include "LLDCamera/CameraSource.hpp"
-#include "LLDCamera/RealSenseCamera.hpp"
-
 Detector::Detector(bool debug_enabled)
     : node_(std::make_shared<rclcpp::Node>("screwdriver_detection")),
+      camera_(std::make_shared<RosCamera>()),
       object_detection_factory_(params_) {
   object_finder_ = std::make_unique<ScrewdriverDetector>();
-  object_detection_ = nullptr,
   get_position_service_ = node_->create_service<
-      vision_interfaces::srv::GetPositionOfObject>(
+      alliander_interfaces::srv::GetPositionOfObject>(
       "get_position_of_object",
       [this](
           const std::shared_ptr<
-              vision_interfaces::srv::GetPositionOfObject::Request>
+              alliander_interfaces::srv::GetPositionOfObject::Request>
               request,
-          std::shared_ptr<vision_interfaces::srv::GetPositionOfObject::Response>
+          std::shared_ptr<alliander_interfaces::srv::GetPositionOfObject::Response>
               response) { handle_get_position(request, response); });
   node_->declare_parameter<std::string>("base_frame", "base");
-  node_->declare_parameter<std::string>("tcp_frame", "fer_hand_tcp");
-  node_->declare_parameter<double>("camera_offset_x", -0.07);
-  node_->declare_parameter<double>("camera_offset_y", 0.08);
-  node_->declare_parameter<double>("camera_offset_z", -0.11);
-  node_->declare_parameter<double>("camera_roll_deg", 0.0);
-  node_->declare_parameter<double>("camera_pitch_deg", 0.0);
-  node_->declare_parameter<double>("camera_yaw_deg", 225.0);
+  node_->declare_parameter<std::string>("camera_frame",
+                                        "arm_color_optical_frame");
   node_->declare_parameter<double>("screwdriver_grasp_offset", 0.04);
 
   base_frame_ = node_->get_parameter("base_frame").as_string();
-  const std::string tcp_frame = node_->get_parameter("tcp_frame").as_string();
+  camera_frame_ = node_->get_parameter("camera_frame").as_string();
 
   tf_buffer_ = std::make_unique<tf2_ros::Buffer>(node_->get_clock());
   tf_listener_ =
       std::make_shared<tf2_ros::TransformListener>(*tf_buffer_, node_);
-  static_tf_broadcaster_ =
-      std::make_shared<tf2_ros::StaticTransformBroadcaster>(node_);
 
-  geometry_msgs::msg::TransformStamped tcp_to_camera;
-  tcp_to_camera.header.stamp = node_->now();
-  tcp_to_camera.header.frame_id = tcp_frame;
-  tcp_to_camera.child_frame_id = camera_frame_;
-  tcp_to_camera.transform.translation.x =
-      node_->get_parameter("camera_offset_x").as_double();
-  tcp_to_camera.transform.translation.y =
-      node_->get_parameter("camera_offset_y").as_double();
-  tcp_to_camera.transform.translation.z =
-      node_->get_parameter("camera_offset_z").as_double();
-
-  const double to_radians = std::acos(-1.0) / 180.0;
-  tf2::Quaternion mount_rotation;
-  mount_rotation.setRPY(
-      node_->get_parameter("camera_roll_deg").as_double() * to_radians,
-      node_->get_parameter("camera_pitch_deg").as_double() * to_radians,
-      node_->get_parameter("camera_yaw_deg").as_double() * to_radians);
-  tcp_to_camera.transform.rotation.x = mount_rotation.x();
-  tcp_to_camera.transform.rotation.y = mount_rotation.y();
-  tcp_to_camera.transform.rotation.z = mount_rotation.z();
-  tcp_to_camera.transform.rotation.w = mount_rotation.w();
-  static_tf_broadcaster_->sendTransform(tcp_to_camera);
-  RCLCPP_DEBUG(
-      node_->get_logger(),
-      "Camera mount %s -> %s: translation=(%.3f, %.3f, %.3f) m, "
-      "rotation=(%.3f, %.3f, %.3f, %.3f)",
-      tcp_frame.c_str(), camera_frame_.c_str(),
-      tcp_to_camera.transform.translation.x,
-      tcp_to_camera.transform.translation.y,
-      tcp_to_camera.transform.translation.z, tcp_to_camera.transform.rotation.x,
-      tcp_to_camera.transform.rotation.y, tcp_to_camera.transform.rotation.z,
-      tcp_to_camera.transform.rotation.w);
-
-  camera_pose_publisher_ =
-      node_->create_publisher<geometry_msgs::msg::PoseStamped>("camera_pose",
-                                                               10);
+  color_subscription_ = node_->create_subscription<sensor_msgs::msg::Image>(
+      "color/image", rclcpp::SensorDataQoS(),
+      [this](const sensor_msgs::msg::Image::ConstSharedPtr& message) {
+        try {
+          camera_->set_color(message);
+        } catch (const cv_bridge::Exception& error) {
+          RCLCPP_ERROR(node_->get_logger(), "Could not convert color image: %s",
+                       error.what());
+        }
+      });
+  depth_subscription_ = node_->create_subscription<sensor_msgs::msg::Image>(
+      "depth/image", rclcpp::SensorDataQoS(),
+      [this](const sensor_msgs::msg::Image::ConstSharedPtr& message) {
+        try {
+          camera_->set_depth(message);
+        } catch (const cv_bridge::Exception& error) {
+          RCLCPP_ERROR(node_->get_logger(), "Could not convert depth image: %s",
+                       error.what());
+        } catch (const std::invalid_argument& error) {
+          RCLCPP_ERROR(node_->get_logger(), "%s", error.what());
+        }
+      });
+  camera_info_subscription_ =
+      node_->create_subscription<sensor_msgs::msg::CameraInfo>(
+          "color/camera_info", rclcpp::SensorDataQoS(),
+          [this](const sensor_msgs::msg::CameraInfo::ConstSharedPtr& message) {
+            camera_->set_camera_info(message);
+          });
 
   executor_.add_node(node_);
 
@@ -99,46 +84,16 @@ Detector::Detector(bool debug_enabled)
   }
 }
 
-bool Detector::initialize_camera() {
-  try {
-    std::unique_ptr<RealSenseCamera> camera =
-        std::make_unique<RealSenseCamera>();
-    camera->open();
-    camera_ = std::move(camera);
-    use_depth_ = true;
-    RCLCPP_INFO(node_->get_logger(), "Using RealSense color and depth streams");
-    return true;
-  } catch (const rs2::error& error) {
-    RCLCPP_WARN(node_->get_logger(),
-                "RealSense depth unavailable (%s); trying camera device 6",
-                error.what());
-  }
-
-  std::unique_ptr<CameraSource> camera = std::make_unique<CameraSource>(6);
-  if (!camera->is_opened()) {
-    RCLCPP_ERROR(node_->get_logger(), "Camera device 6 could not be opened");
-    return false;
-  }
-  camera_ = std::move(camera);
-  use_depth_ = false;
-  RCLCPP_WARN(
-      node_->get_logger(),
-      "Using camera device 6 without depth; 3D screwdriver XYZ is unavailable");
-  return true;
-}
-
 void Detector::handle_get_position(
-    const std::shared_ptr<vision_interfaces::srv::GetPositionOfObject::Request>
+    const std::shared_ptr<alliander_interfaces::srv::GetPositionOfObject::Request>
         request,
-    std::shared_ptr<vision_interfaces::srv::GetPositionOfObject::Response>
+    std::shared_ptr<alliander_interfaces::srv::GetPositionOfObject::Response>
         response) {
   response->success = false;
   response->message.clear();
   response->x = 0.0;
   response->y = 0.0;
   response->z = 0.0;
-  response->roll = 0.0;
-  response->pitch = 0.0;
   response->yaw = 0.0;
 
   std::unique_ptr<IObjectDetection> owned_detector;
@@ -156,14 +111,7 @@ void Detector::handle_get_position(
   }
 
   std::optional<ObjectDetectionResult> camera_result;
-  try {
-    camera_result = detector->find_object(*camera_);
-  } catch (const rs2::error& error) {
-    response->message = "Camera error while detecting " + request->object_name +
-                        ": " + error.what();
-    RCLCPP_ERROR(node_->get_logger(), "%s", response->message.c_str());
-    return;
-  }
+  camera_result = detector->find_object(*camera_);
   if (!camera_result) {
     response->message = "No position found for " + request->object_name;
     return;
@@ -185,9 +133,12 @@ void Detector::handle_get_position(
                                                     tf2::TimePointZero,
                                                     tf2::durationFromSec(0.1));
   } catch (const tf2::TransformException& error) {
-    response->message = "Could not transform detected " + request->object_name +
-                        " into " + base_frame_ + ": " + error.what();
-    RCLCPP_WARN(node_->get_logger(), "%s", response->message.c_str());
+    response->success = true;
+    response->message =
+        "Detected " + request->object_name + " without " + base_frame_;
+    response->x = camera_result.value().position.x;
+    response->y = camera_result.value().position.y;
+    response->z = camera_result.value().position.z;
     return;
   }
 
@@ -209,8 +160,9 @@ void Detector::handle_get_position(
       return;
     }
 
-    tf2::Matrix3x3(*orientation)
-        .getRPY(response->roll, response->pitch, response->yaw);
+    tf2Scalar roll;
+    tf2Scalar pitch;
+    tf2::Matrix3x3(*orientation).getRPY(roll, pitch, response->yaw);
   }
 
   response->success = true;
@@ -221,23 +173,15 @@ void Detector::handle_get_position(
 }
 
 std::int32_t Detector::run() {
-  if (!initialize_camera()) {
-    return 1;
-  }
-
+  std::uint64_t last_processed_frame = 0;
   cv::Mat frame;
+  RCLCPP_INFO(node_->get_logger(), "Waiting for RealSense camera images");
   while (rclcpp::ok()) {
     executor_.spin_some();
 
-    bool frame_available;
-    try {
-      frame_available = camera_->get_frame(frame);
-    } catch (const rs2::error& error) {
-      RCLCPP_ERROR(node_->get_logger(), "Could not read camera frame: %s",
-                   error.what());
-      return 1;
-    }
-    if (frame_available) {
+    if (camera_->get_frame(frame) &&
+        camera_->frame_sequence() != last_processed_frame) {
+      last_processed_frame = camera_->frame_sequence();
       const std::vector<cv::Rect> moving_regions =
           human_detector_.detect(frame);
       if (debug_windows_) {
@@ -283,13 +227,6 @@ std::optional<tf2::Quaternion> Detector::screwdriver_grasp_orientation(
                           y_axis.y(), z_axis.y(), x_axis.z(), y_axis.z(),
                           z_axis.z());
   tf2::Quaternion orientation;
-
-  tf2::Quaternion yaw_adjustment;
-
-  constexpr double YAW_ADJUSTMENT_DEGREES = 100.0;
-  yaw_adjustment.setRPY(0.0, 0.0, YAW_ADJUSTMENT_DEGREES * M_PI / 180.0);
-  orientation = yaw_adjustment * orientation;  // rotate in the base frame
-  orientation.normalize();
 
   rotation.getRotation(orientation);
   orientation.normalize();

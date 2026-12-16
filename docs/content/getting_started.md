@@ -66,7 +66,7 @@ This repository support the use of many combinations of robots and sensors (call
 
 ```bash
 uv run start.py [-h] [--pytest ...] [--pytest-no-nvidia ...] [--linting]
-                [--documentation] [-w] [-v] [-d] [-u] [--no-nvidia]
+                [--documentation] [-w] [-v] [-d] [-u]
                 [configuration]
 ```
 
@@ -77,14 +77,6 @@ uv run start.py panther
 ```
 
 This will first create a docker compose file (`compose.yml`) in the root of the repository. This compose file contains the different docker images required to start the selected configuration, whereafter the whole compose file can be started to run all the images as docker containers.
-
-On systems without an NVIDIA GPU or NVIDIA Container Toolkit, pass `--no-nvidia` to omit the NVIDIA runtime from the generated containers. For example, to run the RealSense simulation and RViz:
-
-```bash
-uv run start.py realsense --no-nvidia -v
-```
-
-Gazebo and RViz will then use the graphics drivers available inside the container (which may be software-rendered and slower). Do not run `uv` with `sudo`; configure Docker for non-root use instead.
 
 ## Firewall
 

@@ -17,13 +17,6 @@ SPDX-License-Identifier: Apache-2.0
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_cmake_python</buildtool_depend>
 
-  <depend>geometry_msgs</depend>
-  <depend>librealsense2</depend>
-  <depend>alliander_interfaces</depend>
-  <depend>libopencv-dev</depend>
-  <depend>tf2</depend>
-  <depend>tf2_geometry_msgs</depend>
-  <depend>tf2_ros</depend>
   <depend>rclcpp</depend>
   <depend>rclcpp_action</depend>
 
