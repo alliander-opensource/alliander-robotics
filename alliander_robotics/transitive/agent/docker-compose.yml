@@ -16,5 +16,6 @@ services:
       - TERM=${TERM}
     env_file:
       - $HOME/transitive.env
+      - ../../../.env
     volumes:
       - "$HOME/.transitive:/root/.transitive"

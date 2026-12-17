@@ -30,8 +30,6 @@ RUN echo "source /opt/ros/$ROS_DISTRO/setup.bash" >> /root/.bashrc
 
 # Set cyclonedds as RMW implementation:
 RUN apt update && apt install -y ros-"$ROS_DISTRO"-rmw-cyclonedds-cpp && rm -rf /var/lib/apt/lists/*
-ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-ENV CYCLONEDDS_URI='<CycloneDDS><Domain id="any"><Discovery><ParticipantIndex>auto</ParticipantIndex><MaxAutoParticipantIndex>150</MaxAutoParticipantIndex></Discovery></Domain></CycloneDDS>'
 
 # Custom UI implementation dependencies:
 RUN apt update && apt install -y \
