@@ -5,15 +5,11 @@
 {
   "formatter": {
     "enabled": true,
+    "expand": "never",
     "indentStyle": "space",
-    "indentWidth": 2,
-    "expand": "never"
+    "indentWidth": 2
   },
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "includes": [
       "**/*.ts",

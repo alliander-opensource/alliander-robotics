@@ -22,10 +22,7 @@ interface Quaternion {
 
 interface GeoPoseStamped {
   header: { frame_id: string };
-  pose: {
-    position: GeoPoint;
-    orientation: Quaternion;
-  };
+  pose: { position: GeoPoint; orientation: Quaternion };
 }
 
 interface GeoPath {

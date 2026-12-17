@@ -27,9 +27,7 @@ const ZOOM: number = 7;
 const MAX_ZOOM = 20;
 
 function ClickToAdd({ onAdd }: { onAdd: (lat: number, lng: number) => void }) {
-  useMapEvents({
-    click: (e) => onAdd(e.latlng.lat, e.latlng.lng),
-  });
+  useMapEvents({ click: (e) => onAdd(e.latlng.lat, e.latlng.lng) });
   return null;
 }
 
@@ -73,10 +71,7 @@ function Controls({
 export function MapComponent({
   status,
   ros,
-}: Readonly<{
-  status: Status;
-  ros: Ros;
-}>) {
+}: Readonly<{ status: Status; ros: Ros }>) {
   const wpm = status.waypointManager;
 
   // Plan:

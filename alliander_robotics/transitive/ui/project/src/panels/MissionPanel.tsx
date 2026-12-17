@@ -21,10 +21,7 @@ import "./panels.css";
 export function MissionPanel({
   ros,
   status,
-}: Readonly<{
-  ros: Ros;
-  status: Status;
-}>) {
+}: Readonly<{ ros: Ros; status: Status }>) {
   const wpm = status.waypointManager;
   const waypoints = wpm.getWaypoints("route");
   const { ready, publish, callService } = useRos();

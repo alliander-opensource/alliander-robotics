@@ -15,10 +15,7 @@ export function WaypointMarker({
 }: Readonly<{ status: Status; wp: Waypoint }>) {
   const wpm = status.waypointManager;
 
-  const [control_heading, isSelected] = useHeading({
-    wpm,
-    wp,
-  });
+  const [control_heading, isSelected] = useHeading({ wpm, wp });
 
   const icon = WaypointMarkerIcon(wpm, wp, isSelected);
   let zindex = 0;
@@ -58,10 +55,7 @@ export function WaypointMarker({
 function useHeading({
   wpm,
   wp,
-}: Readonly<{
-  wpm: WaypointManager;
-  wp: Waypoint;
-}>) {
+}: Readonly<{ wpm: WaypointManager; wp: Waypoint }>) {
   const [isSelected, setSelected] = useState(false);
   const markerPosition = useRef<[number, number] | null>(null);
   const wpm_ref = useRef(wpm);
