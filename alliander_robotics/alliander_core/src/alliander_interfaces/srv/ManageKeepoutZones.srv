@@ -8,8 +8,8 @@ uint8 REMOVE_ALL=2
 
 uint8 operation
 geographic_msgs/GeoPath[] paths
-uint64 zone_id
+uint8 zone_id
 ---
 bool success
 string message
-uint64[] zone_ids
+uint8[] zone_ids

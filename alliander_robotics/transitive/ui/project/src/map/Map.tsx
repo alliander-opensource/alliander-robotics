@@ -10,6 +10,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 import {
   MapContainer,
+  Polygon,
   Polyline,
   TileLayer,
   useMap,
@@ -26,9 +27,7 @@ const ZOOM: number = 7;
 const MAX_ZOOM = 20;
 
 function ClickToAdd({ onAdd }: { onAdd: (lat: number, lng: number) => void }) {
-  useMapEvents({
-    click: (e) => onAdd(e.latlng.lat, e.latlng.lng),
-  });
+  useMapEvents({ click: (e) => onAdd(e.latlng.lat, e.latlng.lng) });
   return null;
 }
 
@@ -72,10 +71,7 @@ function Controls({
 export function MapComponent({
   status,
   ros,
-}: Readonly<{
-  status: Status;
-  ros: Ros;
-}>) {
+}: Readonly<{ status: Status; ros: Ros }>) {
   const wpm = status.waypointManager;
 
   // Plan:
@@ -114,10 +110,39 @@ export function MapComponent({
   }
   const route_polyline = <Polyline positions={route_positions} />;
 
+  // Keepout:
+  const keepout_waypoints = wpm.getWaypoints("keepout");
+  const keepout_markers = keepout_waypoints.map((wp) => (
+    <WaypointMarker key={wp.id} status={status} wp={wp} />
+  ));
+  const keepout_positions: [number, number][] = [];
+  for (const wp of keepout_waypoints) {
+    if (!wp.lat || !wp.lng) continue;
+    keepout_positions.push([wp.lat, wp.lng]);
+  }
+  let keepout_polygon = null;
+  if (keepout_positions.length >= 3) {
+    keepout_polygon = (
+      <Polygon
+        positions={keepout_positions}
+        pathOptions={{ color: "#ce13be", fillRule: "nonzero" }}
+      />
+    );
+  } else if (keepout_positions.length >= 2) {
+    keepout_polygon = (
+      <Polyline
+        positions={keepout_positions}
+        pathOptions={{ color: "#ce13be", fillRule: "nonzero" }}
+      />
+    );
+  }
+
   // Map click handler:
   const onClick = (lat: number, lng: number) => {
     if (status.panel === "route") {
       wpm.addWaypoint(new Waypoint("route", lat, lng));
+    } else if (status.panel === "keepout") {
+      wpm.addWaypoint(new Waypoint("keepout", lat, lng));
     } else if (status.panel === "dock") {
       if (!wpm.getWaypoint("dock", 0)) {
         wpm.addWaypoint(new Waypoint("dock", lat, lng));
@@ -142,6 +167,8 @@ export function MapComponent({
       {route_polyline}
       {robot_marker}
       {dock_marker}
+      {keepout_markers}
+      {keepout_polygon}
       <ClickToAdd onAdd={onClick} />
       <Controls position={robot_position} />
     </MapContainer>

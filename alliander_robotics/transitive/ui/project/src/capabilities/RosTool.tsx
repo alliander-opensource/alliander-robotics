@@ -48,10 +48,7 @@ const RosContext = createContext<RosContext>({
 const RosStatusContext = createContext<{
   error: string | null;
   messages: string | null;
-}>({
-  error: null,
-  messages: null,
-});
+}>({ error: null, messages: null });
 
 // Shorthand to use ROS context in other parts of the code:
 export const useRos = () => useContext(RosContext);
@@ -126,11 +123,7 @@ export function RosProvider({
   device,
   ros,
   children,
-}: Readonly<{
-  device: string;
-  ros: Ros;
-  children: ReactNode;
-}>) {
+}: Readonly<{ device: string; ros: Ros; children: ReactNode }>) {
   const [jwtToken, setJwtToken] = useState("");
   const [jwtError, setJwtError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);

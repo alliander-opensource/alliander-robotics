@@ -37,6 +37,10 @@ docker compose up -d
 - The compose file specifies `privileged: true`, since this is a requirement to [run the agent](https://transitiverobotics.com/docs/guides/installing_in_docker/#run) as it uses linux namespaces to sandbox capabilities.
 - The compose file specifies `restart: unless-stopped`, which means that this container should automatically restart, for example after a reboot. Only when stopped manually, the container does not restart, which is desirable when using the agent on a laptop to test with simulation.
 
+### Adding new custom Alliander interfaces
+
+In the `transitive_agent.Dockerfile` the `alliander_interfaces` package is added to the transitive agent, where it is located within the `/opt/` folder. Note that when changing / adding / removing files in the `alliander_interfaces` package, the local `.transitive` folder should be removed before starting the agent again such that an update is triggered.
+
 ## Portal
 
 To monitor the robots running a Transitive agent, one can visit the online portal at <https://portal.transitiverobotics.com/>.

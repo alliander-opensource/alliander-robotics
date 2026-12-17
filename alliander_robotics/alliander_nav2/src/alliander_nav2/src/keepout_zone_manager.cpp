@@ -178,6 +178,51 @@ bool KeepoutZoneManager::collectLocalContours(
   return true;
 }
 
+void KeepoutZoneManager::fillZone(cv::Mat& mask, const cv::Mat& contour,
+                                  int value) const {
+  std::vector<cv::Point> waypoints;
+  contour.reshape(2, static_cast<int>(contour.total())).copyTo(waypoints);
+
+  // Only rows and columns inside the polygon's bounding box need to be scanned.
+  const cv::Rect zone_bounds = cv::boundingRect(waypoints);
+
+  for (int y = zone_bounds.y; y < zone_bounds.br().y; ++y) {
+    // Signed edge crossings per column on this row.
+    std::vector<int> crossings(zone_bounds.width);
+
+    // Iterate over all edges, starting with last -> first to close the polygon.
+    cv::Point start = waypoints.back();
+    for (const cv::Point& end : waypoints) {
+      // True if the edge crosses this row (half-open test, so shared vertices
+      // count once).
+      if ((start.y <= y) != (end.y <= y)) {  // edge crosses this row
+        // X position where the edge intersects the row (linear interpolation).
+        const double x = start.x + double(y - start.y) * (end.x - start.x) /
+                                       (end.y - start.y);
+        // Determine how the outline loops around the point:
+        // Downward edge = +1, upward edge = -1.
+        crossings[static_cast<int>(std::ceil(x)) - zone_bounds.x] +=
+            end.y > start.y ? 1 : -1;
+      }
+      start = end;
+    }
+
+    // Running sum of the crossings (the "non-zero winding rule"): non-zero
+    // means inside, and edges running in opposite directions cancel out.
+    int winding = 0;
+    for (int x = 0; x < zone_bounds.width; ++x) {
+      winding += crossings[x];
+      if (winding) {
+        mask.at<uchar>(y, zone_bounds.x + x) = value;
+      }
+    }
+  }
+
+  // Draw the outline so boundary pixels missed by the fill are included.
+  cv::polylines(mask, std::vector<std::vector<cv::Point>>{waypoints}, true,
+                cv::Scalar(value), 1, cv::LINE_8);
+}
+
 bool KeepoutZoneManager::createMask(std::vector<cv::Mat>& contours,
                                     std::vector<int8_t>& new_mask,
                                     int& new_width, int& new_height,
@@ -188,21 +233,27 @@ bool KeepoutZoneManager::createMask(std::vector<cv::Mat>& contours,
   cv::vconcat(contours, combined_contour);
   const cv::Rect bounding_box = cv::boundingRect(combined_contour);
 
-  // Calculate the required grid dimensions.
-  constexpr std::size_t max_nr_grid_cells = 10'000'000;
-
   if (bounding_box.width < 1 || bounding_box.height < 1) {
     RCLCPP_ERROR(get_logger(), "Keepout grid dimensions are invalid.");
     return false;
   }
 
-  const std::size_t cell_count =
-      static_cast<std::size_t>(bounding_box.width) * bounding_box.height;
+  // Check the physical size of the grid.
+  const double width_m = static_cast<double>(bounding_box.width) * resolution_;
+  const double height_m =
+      static_cast<double>(bounding_box.height) * resolution_;
+  const double area_m2 = width_m * height_m;
 
-  if (cell_count > max_nr_grid_cells) {
-    RCLCPP_ERROR(get_logger(), "Keepout grid dimensions are too large.");
+  if (area_m2 > max_grid_area_m2_) {
+    RCLCPP_ERROR(get_logger(),
+                 "Keepout grid is too large: %.1f x %.1f m (%.1f m2) exceeds "
+                 "the maximum of %.1f m2.",
+                 width_m, height_m, area_m2, max_grid_area_m2_);
     return false;
   }
+
+  const std::size_t cell_count =
+      static_cast<std::size_t>(bounding_box.width) * bounding_box.height;
 
   // Calculate the grid origin in metres.
   new_origin_x = bounding_box.x * resolution_;
@@ -225,7 +276,9 @@ bool KeepoutZoneManager::createMask(std::vector<cv::Mat>& contours,
   }
 
   // Fill the mask with all keepout contours.
-  cv::fillPoly(mask, contours, cv::Scalar(100));
+  for (const auto& contour : contours) {
+    fillZone(mask, contour, 100);
+  }
 
   new_width = bounding_box.width;
   new_height = bounding_box.height;
@@ -378,7 +431,7 @@ void KeepoutZoneManager::removeSingleZone(
 
   publishMask();
 
-  RCLCPP_INFO(get_logger(), "Keepout zone #%lu removed successfully.",
+  RCLCPP_INFO(get_logger(), "Keepout zone #%u removed successfully.",
               request->zone_id);
 
   response->success = true;

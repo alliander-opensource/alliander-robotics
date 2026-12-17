@@ -8,6 +8,7 @@ import StopIcon from "@mui/icons-material/Stop";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Stack from "@mui/material/Stack";
+import Tooltip from "@mui/material/Tooltip";
 import { useState } from "react";
 import { useRos } from "../capabilities/RosTool";
 import type { TriggerResponse } from "../missionHelpers";
@@ -29,21 +30,39 @@ export function ControlPanel({ ros }: Readonly<{ ros: Ros }>) {
       .catch(() => setPressed_estop(false));
   };
 
+  const estopLabel = ros.subscriptions.estop
+    ? "Release emergency stop"
+    : "Trigger emergency stop";
+
   return (
     <Card className="panelRow">
       <div className="sectionTitle">Control</div>
       <Stack direction="row" spacing={1}>
-        <Button
-          variant="contained"
-          color={ros.subscriptions.estop ? "success" : "error"}
-          disabled={!ready || pressed_estop}
-          onClick={() => estop_toggle(ros)}
-        >
-          {ros.subscriptions.estop ? <PlayArrowIcon /> : <StopIcon />}
-        </Button>
-        <Button variant="contained" onClick={() => {}} disabled={true}>
-          <HomeIcon />
-        </Button>
+        <Tooltip title={estopLabel}>
+          <span>
+            <Button
+              variant="contained"
+              aria-label={estopLabel}
+              color={ros.subscriptions.estop ? "success" : "error"}
+              disabled={!ready || pressed_estop}
+              onClick={() => estop_toggle(ros)}
+            >
+              {ros.subscriptions.estop ? <PlayArrowIcon /> : <StopIcon />}
+            </Button>
+          </span>
+        </Tooltip>
+        <Tooltip title="Return home">
+          <span>
+            <Button
+              variant="contained"
+              aria-label="Return home"
+              onClick={() => {}}
+              disabled
+            >
+              <HomeIcon />
+            </Button>
+          </span>
+        </Tooltip>
       </Stack>
     </Card>
   );

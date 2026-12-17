@@ -8,10 +8,7 @@ const textEncoder = new TextEncoder();
 const JWT_VALIDITY = 3600;
 const REQUIRED_ENV_VARS = ["VITE_USERID", "VITE_JWT_SECRET"];
 
-type JwtState = {
-  jwtToken: string;
-  jwtError: string | null;
-};
+type JwtState = { jwtToken: string; jwtError: string | null };
 
 export async function generateJWT(
   device: string,

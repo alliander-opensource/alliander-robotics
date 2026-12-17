@@ -41,6 +41,7 @@ runs:
         CUDA_COMPONENTS: ${{ inputs.cuda-components }}
       run: |
         set -euo pipefail
+
         if [[ "${RUNNER}" == *"-arm"* ]]; then arch=arm64; else arch=amd64; fi
         cfg=alliander_robotics/components.yml
         declare -A local_ref # repository -> locally built image ref
@@ -70,9 +71,9 @@ runs:
 
         if [[ "$REBUILD_CORE" == "true" ]]; then
           build base
-          if [[ "$(jq 'length' <<<"$CUDA_COMPONENTS")" -gt 0 ]]; then build cuda; fi
+          if [[ "$(yq 'length' <<<"$CUDA_COMPONENTS")" -gt 0 ]]; then build cuda; fi
         fi
-        for comp in $(jq -r '.[]' <<<"$UBUNTU_COMPONENTS") $(jq -r '.[]' <<<"$CUDA_COMPONENTS"); do
+        for comp in $(yq '.[]' <<<"$UBUNTU_COMPONENTS") $(yq '.[]' <<<"$CUDA_COMPONENTS"); do
           build "$comp"
         done
         docker system df
