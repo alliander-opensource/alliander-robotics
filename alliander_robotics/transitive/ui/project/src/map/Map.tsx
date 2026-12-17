@@ -120,9 +120,11 @@ export function MapComponent({
   const keepout_markers = keepout_waypoints.map((wp) => (
     <WaypointMarker key={wp.id} status={status} wp={wp} />
   ));
-  const keepout_positions: [number, number][] = keepout_waypoints
-    .filter((wp) => wp.lat !== null && wp.lng !== null)
-    .map((wp) => [wp.lat as number, wp.lng as number]);
+  const keepout_positions: [number, number][] = [];
+  for (const wp of keepout_waypoints) {
+    if (!wp.lat || !wp.lng) continue;
+    keepout_positions.push([wp.lat, wp.lng]);
+  }
   let keepout_polygon = null;
   if (keepout_positions.length >= 3) {
     keepout_polygon = (

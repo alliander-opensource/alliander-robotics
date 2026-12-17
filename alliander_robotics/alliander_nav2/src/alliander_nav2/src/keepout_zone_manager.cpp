@@ -183,15 +183,20 @@ void KeepoutZoneManager::fillZone(cv::Mat& mask, const cv::Mat& contour,
   std::vector<cv::Point> waypoints;
   contour.reshape(2, static_cast<int>(contour.total())).copyTo(waypoints);
 
+  // Only rows and columns inside the polygon's bounding box need to be scanned.
   const cv::Rect zone_bounds = cv::boundingRect(waypoints);
 
   for (int y = zone_bounds.y; y < zone_bounds.br().y; ++y) {
     // Signed edge crossings per column on this row.
     std::vector<int> crossings(zone_bounds.width);
 
+    // Iterate over all edges, starting with last -> first to close the polygon.
     cv::Point start = waypoints.back();
     for (const cv::Point& end : waypoints) {
+      // True if the edge crosses this row (half-open test, so shared vertices
+      // count once).
       if ((start.y <= y) != (end.y <= y)) {  // edge crosses this row
+        // X position where the edge intersects the row (linear interpolation).
         const double x = start.x + double(y - start.y) * (end.x - start.x) /
                                        (end.y - start.y);
         // Determine how the outline loops around the point:
@@ -202,17 +207,18 @@ void KeepoutZoneManager::fillZone(cv::Mat& mask, const cv::Mat& contour,
       start = end;
     }
 
-    // Running sum of the crossings: non-zero means inside, and edges running in
-    // opposite directions cancel out.
-    int coverage = 0;
+    // Running sum of the crossings (the "non-zero winding rule"): non-zero
+    // means inside, and edges running in opposite directions cancel out.
+    int winding = 0;
     for (int x = 0; x < zone_bounds.width; ++x) {
-      coverage += crossings[x];
-      if (coverage) {
+      winding += crossings[x];
+      if (winding) {
         mask.at<uchar>(y, zone_bounds.x + x) = value;
       }
     }
   }
 
+  // Draw the outline so boundary pixels missed by the fill are included.
   cv::polylines(mask, std::vector<std::vector<cv::Point>>{waypoints}, true,
                 cv::Scalar(value), 1, cv::LINE_8);
 }

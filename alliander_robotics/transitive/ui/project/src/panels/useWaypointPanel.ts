@@ -5,7 +5,7 @@
 import { type ChangeEvent, useRef } from "react";
 import type { Status } from "../status";
 
-type WaypointPanelGroup = Extract<Status["panel"], "route" | "keepout">;
+type WaypointPanelGroup = Extract<Status["panel"], "route" | "keepout" | "dock">;
 
 export function useWaypointPanel(status: Status, group: WaypointPanelGroup) {
   const fileInputRef = useRef<HTMLInputElement>(null);
