@@ -8,11 +8,23 @@ SPDX-License-Identifier: Apache-2.0
   <BehaviorTree ID="PatrolAndCharge">
     <Sequence>
       <!-- Tree init logic here instead of generic behavior_executor -->
-      <Script name="InitRoute" code="route_size := 0; waypoint_index := 0; navigation_failures := 0" />
+      <Script name="InitRoute"
+        code="route_size := 0; waypoint_index := 0; navigation_failures := 0; dock_pose_available := 0" />
 
       <Repeat num_cycles="-1">
         <!-- ReactiveFallback: keep Patrolling until one of the earlier childs returns SUCCESS -->
         <ReactiveFallback>
+          <!-- Update dock -->
+          <Sequence name="UpdateDockPose">
+            <ReceiveGeoPose topic_name="geopose_dock" latitude="{latitude}" longitude="{longitude}"
+              orientation="{orientation}" />
+            <FromLL latitude="{latitude}" longitude="{longitude}" map_point="{map_point}" />
+            <MakePose point="{map_point}" orientation="{orientation}" frame_id="map"
+              pose="{pose_dock}" />
+            <Script code="dock_pose_available := true" />
+            <PublishStatus message="Dock pose updated" />
+          </Sequence>
+
           <!-- We need to charge, go to dock -->
           <SubTree ID="Charge" _autoremap="true" />
 

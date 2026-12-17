@@ -391,13 +391,14 @@ class PredefinedConfigurations:
 
     @register_configuration("panther_bt_nav")
     def config_behaviortree_nav(self) -> None:  # noqa: D102
+        # Robot:
         vehicle = Vehicle("panther", (0, 0, 0.2))
         vehicle.charging_receiver = True
         vehicle.e_stop_initial_state = False
         vehicle.bt_config = BehaviorTreeConfig(tree="PatrolAndCharge")
         vehicle.nav2_config.controller = "mppi"
         vehicle.nav2_config.navigation = True
-        vehicle.nav2_config.manager = False
+        vehicle.nav2_config.manager = True
         vehicle.nav2_config.gps = True
         vehicle.nav2_config.window_size = 150
 
@@ -405,23 +406,35 @@ class PredefinedConfigurations:
             "velodyne",
             position=(0.13, 0.17, 0.18),
         )
-
-        ntrip = NtripConfig()
         gps = GPS(
             "ublox",
             (-0.21, -0.2, 0.19),
             namespace="ublox",
             operation_mode="rover",
-            ntrip_config=ntrip,
+            ntrip_config=NtripConfig(),
             usb_device="PANTHER",
         )
         imu = IMU("xsens", position=(0.16, -0.09, 0.155), orientation=(90, 0, -90))
-
+        camera = Camera("zed", (0.08, 0, 0.4), orientation=(0, 10, 0))
+        camera.simulate_high_resolution = True
         link(vehicle, lidar)
         link(vehicle, gps)
         link(vehicle, imu)
+        link(vehicle, camera)
 
-        self.plat_conf.platforms = [vehicle, lidar, gps, imu]
+        # Charging station:
+        station = ChargingStation("wibotic", (1, 0, 0))
+        tag = Apriltag(
+            "tag",
+            (0.2, 0.0, 0.9),
+            publish_topic=f"/{vehicle.namespace}/detected_dock_pose",
+            child_frame="dock",
+            child_frame_orientation=(0, -1.57, -1.57),
+        )
+        link(station, tag)
+
+        # General settings:
+        self.plat_conf.platforms = [vehicle, lidar, gps, imu, camera, station, tag]
         self.viz_conf.gui = True
         self.sim_conf.world = "map_5.954036_51.977320"
 

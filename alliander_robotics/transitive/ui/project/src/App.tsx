@@ -56,7 +56,7 @@ function App() {
   const missionPanel = <MissionPanel ros={ros} status={status} />;
   const waypointPanel = <RoutePanel status={status} />;
   const keepoutZonePanel = <KeepoutZonePanel ros={ros} status={status} />;
-  const dockPanel = <DockPanel status={status} />;
+  const dockPanel = <DockPanel ros={ros} status={status} />;
 
   // Sections:
   const mapSection = <div className="mapSection">{map}</div>;

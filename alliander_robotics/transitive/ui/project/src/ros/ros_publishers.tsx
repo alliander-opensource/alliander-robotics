@@ -9,6 +9,7 @@ export interface Publisher {
 
 export interface Publishers {
   geopath: Publisher;
+  geopose_dock: Publisher;
 }
 
 export function Publishers(namespace: string) {
@@ -16,6 +17,10 @@ export function Publishers(namespace: string) {
     geopath: {
       topic: `/${namespace}/gps_waypoints`,
       type: "geographic_msgs/msg/GeoPath",
+    },
+    geopose_dock: {
+      topic: `/${namespace}/geopose_dock`,
+      type: "geographic_msgs/msg/GeoPoseStamped",
     },
   };
 
