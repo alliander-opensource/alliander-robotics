@@ -7,22 +7,32 @@ SPDX-License-Identifier: Apache-2.0
 <root BTCPP_format="4">
   <BehaviorTree ID="Charge">
     <Sequence>
-      <IsBatteryBelow threshold="{@battery_threshold_low}" percentage_scale="{@battery_percentage_scale}"/>
-      <Fallback name="DockWithAlert">
-        <RetryUntilSuccessful num_attempts="5">
-          <AlwaysSuccess name="DockRobotPlaceholder"/>
-        </RetryUntilSuccessful>
+      <!-- Temporarily off, so that robot always wants to charge: -->
+      <!-- <IsBatteryBelow threshold="{@battery_threshold_low}"
+      percentage_scale="{@battery_percentage_scale}"/> -->
 
-	<!-- Alert if docking failed after X attempts -->
+      <Fallback>
+        <Sequence _failureIf="dock_pose_available">
+          <Sequence>
+            <PublishStatus message="Charging required, but no dock pose available." />
+            <Sleep msec="5000" />
+          </Sequence>
+        </Sequence>
+
         <Sequence>
-          <PublishStatus message="ALERT: Failed to dock after 5 attempts"/>
-          <Sleep msec="{@dock_retry_delay_ms}"/>
-          <AlwaysFailure/>
+          <Fallback>
+            <Sequence>
+              <NavigateToPose pose="{pose_dock}" />
+              <CallTriggerAction action_name="nav2_manager/dock_robot" />
+              <Sleep msec="5000" />
+            </Sequence>
+            <Sequence>
+              <PublishStatus message="Charging required, but failed to go to goal pose." />
+              <Sleep msec="5000" />
+            </Sequence>
+          </Fallback>
         </Sequence>
       </Fallback>
-
-      <SubTree ID="WaitUntilCharged" _autoremap="true"/>
-      <AlwaysSuccess name="UndockRobotPlaceholder"/>
     </Sequence>
   </BehaviorTree>
 </root>

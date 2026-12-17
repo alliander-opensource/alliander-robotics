@@ -20,7 +20,7 @@ interface Quaternion {
   w: number;
 }
 
-interface GeoPoseStamped {
+export interface GeoPoseStamped {
   header: { frame_id: string };
   pose: { position: GeoPoint; orientation: Quaternion };
 }
