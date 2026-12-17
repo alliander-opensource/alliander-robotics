@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 import argparse
+import json
 import os
 import sys
 
@@ -37,19 +38,24 @@ def select_components(components: str) -> None:
         ubuntu_components = ubuntu_components.intersection(changed_components)
         cuda_components = cuda_components.intersection(changed_components)
 
-    variables = [
-        f"REBUILD_CORE={utils.is_core_docker_changed()}",
-        f"UBUNTU_COMPONENTS={list(ubuntu_components)}",
-        f"REBUILD_UBUNTU_IMAGES={bool(ubuntu_components)}",
-        f"CUDA_COMPONENTS={list(cuda_components)}",
-        f"REBUILD_CUDA_IMAGES={bool(cuda_components)}",
+    variables = {
+        "REBUILD_CORE": utils.is_core_docker_changed(),
+        "UBUNTU_COMPONENTS": list(ubuntu_components),
+        "REBUILD_UBUNTU_IMAGES": bool(ubuntu_components),
+        "CUDA_COMPONENTS": list(cuda_components),
+        "REBUILD_CUDA_IMAGES": bool(cuda_components),
+    }
+    # turn it into JSON so that yq/jq can parse it correctly (True -> true and 'a' -> "a")
+    variables_json = [
+        f"{key}={json.dumps(value, separators=(',', ':'))}"
+        for key, value in variables.items()
     ]
 
-    for variable in variables:
-        print(variable)
+    for var in variables_json:
+        print(var)
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
-                print(variable, file=fh)
+                print(var, file=fh)
 
 
 def remove_tags_on_docker_hub(token: str, closed_branch: str = "") -> None:
