@@ -4,13 +4,14 @@
 
 import { TransitiveCapability } from "@transitive-sdk/utils-web";
 import { useCallback, useEffect, useState } from "react";
+import type { Camera, Robot } from "../missionHelpers";
 import "./capability.css";
 import { generateJWT } from "./jwt";
 
 export function WebRTC({
-  device,
+  robot,
   camera,
-}: Readonly<{ device: string; camera: string }>) {
+}: Readonly<{ robot: Robot; camera: Camera }>) {
   const [capability, setCapability] = useState(<div></div>);
 
   // Load the WebRTC capability with the given JWT token.
@@ -23,7 +24,7 @@ export function WebRTC({
       const embed = (
         <div className="camera_only">
           <TransitiveCapability
-            key={`${device}`}
+            key={`${robot}`}
             jwt={token}
             ssl="true"
             count="1"
@@ -31,20 +32,18 @@ export function WebRTC({
             type="rostopic"
             rosversion="2"
             source={`/${camera}/color/image`}
-            bitrate="5"
-            framerate="5/1"
             hardware="nvidia"
           />
         </div>
       );
       setCapability(<div className="capability">{embed}</div>);
     },
-    [device, camera],
+    [robot, camera],
   );
 
   // Generate JWT token on mount
   useEffect(() => {
-    generateJWT(device, "@transitive-robotics/remote-teleop").then(
+    generateJWT(robot, "@transitive-robotics/remote-teleop").then(
       ({ jwtToken: token }) => {
         load_capability(token);
       },
@@ -52,7 +51,7 @@ export function WebRTC({
         setCapability(<div className="capability">Error: {error}</div>);
       },
     );
-  }, [device, load_capability]);
+  }, [robot, load_capability]);
 
   // Render the widget.
   return <div className="widget">{capability}</div>;

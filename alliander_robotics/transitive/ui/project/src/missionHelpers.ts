@@ -5,7 +5,7 @@
 import { Quaternion as QuaternionLib } from "quaternion";
 import type { Waypoint } from "./waypoint/Waypoint";
 
-export type Device = "simulation" | "lynx" | "panther" | "none";
+export type Robot = "simulation" | "lynx" | "panther" | "none";
 export type Camera = "zed" | "realsense" | "none";
 
 interface GeoPoint {

@@ -8,35 +8,35 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import { useEffect } from "react";
-import type { Camera, Device } from "../missionHelpers";
+import type { Camera, Robot } from "../missionHelpers";
 
 export const DevicePanel = ({
-  device,
-  setDevice,
+  robot,
+  setRobot,
   camera,
   setCamera,
 }: {
-  device: Device;
-  setDevice: (device: Device) => void;
+  robot: Robot;
+  setRobot: (robot: Robot) => void;
   camera: Camera;
   setCamera: (camera: Camera) => void;
 }) => {
-  const DEVICES: Device[] = ["simulation", "panther", "lynx"];
-  const DEVICE_STORAGE_KEY = "device";
+  const ROBOTS: Robot[] = ["simulation", "panther", "lynx"];
+  const ROBOTS_STORAGE_KEY = "robot";
   const CAMERAS: Camera[] = ["zed", "realsense", "none"];
   const CAMERA_STORAGE_KEY = "camera";
 
   useEffect(() => {
-    setDevice(sessionStorage.getItem(DEVICE_STORAGE_KEY) as Device);
-  }, [setDevice]);
+    setRobot(sessionStorage.getItem(ROBOTS_STORAGE_KEY) as Robot);
+  }, [setRobot]);
 
   useEffect(() => {
     setCamera(sessionStorage.getItem(CAMERA_STORAGE_KEY) as Camera);
   }, [setCamera]);
 
-  const handleDeviceChange = (value: Device) => {
-    setDevice(value);
-    sessionStorage.setItem(DEVICE_STORAGE_KEY, value);
+  const handleRobotChange = (value: Robot) => {
+    setRobot(value);
+    sessionStorage.setItem(ROBOTS_STORAGE_KEY, value);
     window.location.reload();
   };
 
@@ -51,10 +51,10 @@ export const DevicePanel = ({
       <FormControl>
         <RadioGroup
           row
-          value={device}
-          onChange={(e) => handleDeviceChange(e.target.value as Device)}
+          value={robot}
+          onChange={(e) => handleRobotChange(e.target.value as Robot)}
         >
-          {DEVICES.map((name) => (
+          {ROBOTS.map((name) => (
             <FormControlLabel
               key={name}
               value={name}

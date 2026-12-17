@@ -4,14 +4,15 @@
 
 import { TransitiveCapability } from "@transitive-sdk/utils-web";
 import { useCallback, useEffect, useState } from "react";
+import type { Robot } from "../missionHelpers";
 import "./capability.css";
 import { generateJWT } from "./jwt";
 import "./Teleoperation.css";
 
 export function Teleoperation({
-  device,
+  robot,
   camera,
-}: Readonly<{ device: string; camera: string }>) {
+}: Readonly<{ robot: Robot; camera: string }>) {
   const [capability, setCapability] = useState(<div></div>);
 
   // Load the WebRTC capability with the given JWT token.
@@ -23,7 +24,7 @@ export function Teleoperation({
       }
       const embed = (
         <TransitiveCapability
-          key={`${device}`}
+          key={`${robot}`}
           jwt={token}
           ssl="true"
           count="1"
@@ -40,12 +41,12 @@ export function Teleoperation({
       );
       setCapability(<div className="capability">{embed}</div>);
     },
-    [device, camera],
+    [robot, camera],
   );
 
   // Generate JWT token on mount
   useEffect(() => {
-    generateJWT(device, "@transitive-robotics/remote-teleop").then(
+    generateJWT(robot, "@transitive-robotics/remote-teleop").then(
       ({ jwtToken: token }) => {
         load_capability(token);
       },
@@ -53,7 +54,7 @@ export function Teleoperation({
         setCapability(<div className="capability">Error: {error}</div>);
       },
     );
-  }, [device, load_capability]);
+  }, [robot, load_capability]);
 
   // Render as a card with a title and the widget.
   return <div className="widget">{capability}</div>;
