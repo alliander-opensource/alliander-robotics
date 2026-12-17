@@ -73,6 +73,8 @@ class KeepoutZoneManager : public rclcpp::Node {
   // Costmap configuration variables:
   /// Resolution of the keepout zone occupancy grid in metres per cell.
   double resolution_{0.01};
+  /// Maximum allowed area of the keepout grid in square metres.
+  double max_grid_area_m2_{5000.0};
   /// Width of the keepout zone occupancy grid in cells.
   int width_{1};
   /// Height of the keepout zone occupancy grid in cells.
@@ -149,6 +151,15 @@ class KeepoutZoneManager : public rclcpp::Node {
    * @return True if all contours are valid, false otherwise.
    */
   bool collectLocalContours(std::vector<cv::Mat>& contours) const;
+
+  /**
+   * @brief Fills a single zone contour in the mask using the non-zero rule.
+   *
+   * @param mask Mask (CV_8SC1) that is modified in place.
+   * @param contour Zone contour as integer points in mask cell coordinates.
+   * @param value Value written to every cell covered by the contour.
+   */
+  void fillZone(cv::Mat& mask, const cv::Mat& contour, int value) const;
 
   /**
    * @brief Creates an occupancy grid containing all provided contours.

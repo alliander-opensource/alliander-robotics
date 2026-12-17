@@ -9,6 +9,7 @@ import StopIcon from "@mui/icons-material/Stop";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Stack from "@mui/material/Stack";
+import Tooltip from "@mui/material/Tooltip";
 import { useRos } from "../capabilities/RosTool";
 import type { TriggerResponse } from "../missionHelpers";
 import { toGeoPath } from "../missionHelpers";
@@ -20,10 +21,7 @@ import "./panels.css";
 export function MissionPanel({
   ros,
   status,
-}: Readonly<{
-  ros: Ros;
-  status: Status;
-}>) {
+}: Readonly<{ ros: Ros; status: Status }>) {
   const wpm = status.waypointManager;
   const waypoints = wpm.getWaypoints("route");
   const { ready, publish, callService } = useRos();
@@ -62,29 +60,50 @@ export function MissionPanel({
     <Card className="panelRow">
       <div className="sectionTitle">Mission</div>
       <Stack direction="row" spacing={1}>
-        <Button
-          variant="contained"
-          onClick={onStart}
-          disabled={
-            !ready || status.mission !== "idle" || waypoints.length === 0
+        <Tooltip title="Start mission">
+          <span>
+            <Button
+              variant="contained"
+              aria-label="Start mission"
+              onClick={onStart}
+              disabled={
+                !ready || status.mission !== "idle" || waypoints.length === 0
+              }
+            >
+              <PlayCircleFilledIcon />
+            </Button>
+          </span>
+        </Tooltip>
+        <Tooltip
+          title={
+            status.mission === "paused" ? "Resume mission" : "Pause mission"
           }
         >
-          <PlayCircleFilledIcon />
-        </Button>
-        <Button
-          variant="contained"
-          onClick={onPauseResume}
-          disabled={!ready || status.mission === "idle"}
-        >
-          {status.mission === "paused" ? <PlayArrowIcon /> : <PauseIcon />}
-        </Button>
-        <Button
-          variant="contained"
-          onClick={onStop}
-          disabled={!ready || status.mission === "idle"}
-        >
-          <StopIcon />
-        </Button>
+          <span>
+            <Button
+              variant="contained"
+              aria-label={
+                status.mission === "paused" ? "Resume mission" : "Pause mission"
+              }
+              onClick={onPauseResume}
+              disabled={!ready || status.mission === "idle"}
+            >
+              {status.mission === "paused" ? <PlayArrowIcon /> : <PauseIcon />}
+            </Button>
+          </span>
+        </Tooltip>
+        <Tooltip title="Stop mission">
+          <span>
+            <Button
+              variant="contained"
+              aria-label="Stop mission"
+              onClick={onStop}
+              disabled={!ready || status.mission === "idle"}
+            >
+              <StopIcon />
+            </Button>
+          </span>
+        </Tooltip>
       </Stack>
     </Card>
   );

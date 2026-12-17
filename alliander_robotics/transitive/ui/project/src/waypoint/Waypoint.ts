@@ -7,6 +7,7 @@ let nextId = 0;
 const waypointGroup = {
   robot: "robot",
   route: "route",
+  keepout: "keepout",
   dock: "dock",
 } as const;
 export type waypointGroup = (typeof waypointGroup)[keyof typeof waypointGroup];

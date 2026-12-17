@@ -11,24 +11,19 @@ import TableRow from "@mui/material/TableRow";
 import ButtonGroup from "react-bootstrap/esm/ButtonGroup";
 import Table from "react-bootstrap/esm/Table";
 import type { Status } from "../status";
+import { useWaypointPanel } from "./useWaypointPanel";
 import "./panels.css";
 
 export function DockPanel({ status }: Readonly<{ status: Status }>) {
   const wpm = status.waypointManager;
-
-  const handle_click = () => {
-    status.setPanel("dock");
-  };
-
-  const classes = ["panelRow"];
-  if (status.panel === "dock") {
-    classes.push("selected");
-  }
-
   const wp = wpm.getWaypoint("dock", 0);
+  const { handlePanelClick, isSelected } = useWaypointPanel(status, "dock");
 
   return (
-    <Card className={classes.join(" ")} onClick={handle_click}>
+    <Card
+      className={isSelected ? "panelRow selected" : "panelRow"}
+      onClick={handlePanelClick}
+    >
       <div className="sectionTitle">Dock</div>
       {wp ? (
         <Table>

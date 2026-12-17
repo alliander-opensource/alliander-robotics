@@ -14,16 +14,19 @@ export function WaypointMarker({
   wp,
 }: Readonly<{ status: Status; wp: Waypoint }>) {
   const wpm = status.waypointManager;
+
   const [control_heading, isSelected] = useHeading({ wpm, wp });
 
   const icon = WaypointMarkerIcon(wpm, wp, isSelected);
   let zindex = 0;
   let draggable = true;
-  const click_function = control_heading;
+  let click_function: (() => void) | undefined = control_heading;
 
   if (wp.group === "robot") {
     zindex = 1000; // Use increments of 1000
     draggable = false;
+  } else if (wp.group === "keepout") {
+    click_function = undefined;
   }
 
   if (wp.lat === null || wp.lng === null) return null;
@@ -52,10 +55,7 @@ export function WaypointMarker({
 function useHeading({
   wpm,
   wp,
-}: Readonly<{
-  wpm: WaypointManager;
-  wp: Waypoint;
-}>) {
+}: Readonly<{ wpm: WaypointManager; wp: Waypoint }>) {
   const [isSelected, setSelected] = useState(false);
   const markerPosition = useRef<[number, number] | null>(null);
   const wpm_ref = useRef(wpm);
