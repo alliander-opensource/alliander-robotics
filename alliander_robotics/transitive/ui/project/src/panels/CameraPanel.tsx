@@ -2,7 +2,7 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
-import { WebRTC } from "../capabilities/WebRTC";
+import { Teleoperation } from "../capabilities/Teleoperation";
 import type { Camera, Robot } from "../missionHelpers";
 import "./panels.css";
 
@@ -13,7 +13,9 @@ export const CameraPanel = ({
   robot: Robot;
   camera: Camera;
 }) => {
-  const webRTC = <WebRTC robot={robot} camera={camera} />;
+  const teleoperation = (
+    <Teleoperation robot={robot} camera={camera} camera_only={true} />
+  );
 
-  return <div className="panelRow">{webRTC}</div>;
+  return <div className="panelRow">{teleoperation}</div>;
 };

@@ -17,7 +17,9 @@ export function WindowsPanel({
   ros,
 }: Readonly<{ robot: Robot; camera: Camera; ros: Ros }>) {
   const rosTool = <RosTool />;
-  const teleoperation = <Teleoperation robot={robot} camera={camera} />;
+  const teleoperation = (
+    <Teleoperation robot={robot} camera={camera} camera_only={false} />
+  );
   const healthMonitor = <HealthMonitor robot={robot} ros={ros} />;
 
   return (

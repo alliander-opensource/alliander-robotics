@@ -12,7 +12,8 @@ import "./Teleoperation.css";
 export function Teleoperation({
   robot,
   camera,
-}: Readonly<{ robot: Robot; camera: string }>) {
+  camera_only,
+}: Readonly<{ robot: Robot; camera: string; camera_only: boolean }>) {
   const [capability, setCapability] = useState(<div></div>);
 
   // Load the WebRTC capability with the given JWT token.
@@ -23,25 +24,27 @@ export function Teleoperation({
         return;
       }
       const embed = (
-        <TransitiveCapability
-          key={`${robot}`}
-          jwt={token}
-          ssl="true"
-          count="1"
-          disabledeviceverification="true"
-          type="rostopic"
-          rosversion="2"
-          source={`/${camera}/color/image`}
-          hardware="nvidia"
-          control_topic="/joy"
-          control_type="sensor_msgs/Joy"
-          alwayson="true"
-          inverted="true"
-        />
+        <div className={camera_only ? "camera_only" : ""}>
+          <TransitiveCapability
+            key={`${robot}`}
+            jwt={token}
+            ssl="true"
+            count="1"
+            disabledeviceverification="true"
+            type="rostopic"
+            rosversion="2"
+            source={`/${camera}/color/image`}
+            hardware="nvidia"
+            control_topic="/joy"
+            control_type="sensor_msgs/Joy"
+            alwayson="true"
+            inverted="true"
+          />
+        </div>
       );
       setCapability(<div className="capability">{embed}</div>);
     },
-    [robot, camera],
+    [robot, camera, camera_only],
   );
 
   // Generate JWT token on mount

@@ -20,3 +20,16 @@ SPDX-License-Identifier: Apache-2.0
 .remote-teleop-gamepad-indicator {
   margin-bottom: 30px;
 }
+
+.camera_only:has(.webrtc-video-wrapper)
+  *:not(
+    .webrtc-video-wrapper,
+    .webrtc-video-wrapper *,
+    :has(.webrtc-video-wrapper)
+  ) {
+  display: none;
+}
+
+.webrtc-video-wrapper video {
+  max-width: 100%;
+}
