@@ -23,17 +23,19 @@ import "./panels.css";
 export function KeepoutZonePanel({
   ros,
   status,
-}: Readonly<{
-  ros: Ros;
-  status: Status;
-}>) {
+}: Readonly<{ ros: Ros; status: Status }>) {
   const { callService } = useRos();
   const wpm = status.waypointManager;
   const waypoints = wpm.getWaypoints("keepout");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const { fileInputRef, handleFileChange, handlePanelClick, isSelected } =
-    useWaypointPanel(status, "keepout");
+  const {
+    fileInputRef,
+    handleFileChange,
+    handlePanelClick,
+    isSelected,
+    undoLastWaypoint,
+  } = useWaypointPanel(status, "keepout", () => setMessage(null));
 
   const removeZones = async () => {
     setIsSubmitting(true);
@@ -44,9 +46,7 @@ export function KeepoutZonePanel({
         success: boolean;
         message: string;
         zone_ids: number[];
-      }>(ros.services.manage_keepout_zones, {
-        operation: 2,
-      });
+      }>(ros.services.manage_keepout_zones, { operation: 2 });
 
       setMessage(response.message);
     } catch (error) {
@@ -91,12 +91,7 @@ export function KeepoutZonePanel({
         zone_ids: number[];
       }>(ros.services.manage_keepout_zones, {
         operation: 0,
-        paths: [
-          {
-            header: { frame_id: "map" },
-            poses,
-          },
-        ],
+        paths: [{ header: { frame_id: "map" }, poses }],
         zone_id: 0,
       });
 
@@ -111,15 +106,6 @@ export function KeepoutZonePanel({
     }
   };
 
-  const undoLastWaypoint = () => {
-    const lastWaypoint = waypoints.at(-1);
-
-    if (lastWaypoint) {
-      wpm.removeWaypoint(lastWaypoint);
-      setMessage(null);
-    }
-  };
-
   return (
     <Card
       className={isSelected ? "panelRow selected" : "panelRow"}
@@ -129,17 +115,6 @@ export function KeepoutZonePanel({
         <div className="sectionTitle">Keepout Zones</div>
         <Stack spacing={1}>
           <Stack direction="row" spacing={1}>
-            <Tooltip title="Send keepout zone">
-              <span>
-                <Button
-                  variant="contained"
-                  onClick={sendZone}
-                  disabled={waypoints.length < 3 || isSubmitting}
-                >
-                  <SendIcon />
-                </Button>
-              </span>
-            </Tooltip>
             <Tooltip title="Undo last point">
               <span>
                 <Button
@@ -151,7 +126,7 @@ export function KeepoutZonePanel({
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip title="Clear all points">
+            <Tooltip title="Clear all points from map">
               <span>
                 <Button
                   variant="contained"
@@ -171,24 +146,6 @@ export function KeepoutZonePanel({
                 </Button>
               </span>
             </Tooltip>
-            <Tooltip title="Delete all keepout zones">
-              <span>
-                <Button
-                  variant="contained"
-                  onClick={() => {
-                    if (window.confirm("Clear all keepout zones?")) {
-                      void removeZones();
-                      setMessage(null);
-                    }
-                  }}
-                  disabled={isSubmitting}
-                >
-                  <DeleteForeverIcon />
-                </Button>
-              </span>
-            </Tooltip>
-          </Stack>
-          <Stack direction="row" spacing={1}>
             <Tooltip title="Save waypoints to file">
               <span>
                 <Button
@@ -219,6 +176,35 @@ export function KeepoutZonePanel({
               onChange={handleFileChange}
               hidden
             />
+          </Stack>
+          <Stack direction="row" spacing={1}>
+            <Tooltip title="Send keepout zone to ros">
+              <span>
+                <Button
+                  variant="contained"
+                  onClick={sendZone}
+                  disabled={waypoints.length < 3 || isSubmitting}
+                >
+                  <SendIcon />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip title="Delete all keepout zones in ros">
+              <span>
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    if (window.confirm("Clear all keepout zones?")) {
+                      void removeZones();
+                      setMessage(null);
+                    }
+                  }}
+                  disabled={isSubmitting}
+                >
+                  <DeleteForeverIcon />
+                </Button>
+              </span>
+            </Tooltip>
           </Stack>
         </Stack>
         {message ? <div className="keepoutMessage">{message}</div> : null}

@@ -7,7 +7,11 @@ import type { Status } from "../status";
 
 type WaypointPanelGroup = Extract<Status["panel"], "route" | "keepout" | "dock">;
 
-export function useWaypointPanel(status: Status, group: WaypointPanelGroup) {
+export function useWaypointPanel(
+  status: Status,
+  group: WaypointPanelGroup,
+  onUndo?: () => void,
+) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -25,10 +29,21 @@ export function useWaypointPanel(status: Status, group: WaypointPanelGroup) {
     status.setPanel(group);
   };
 
+  const undoLastWaypoint = () => {
+    const waypoints = status.waypointManager.getWaypoints(group);
+    const lastWaypoint = waypoints.at(-1);
+
+    if (lastWaypoint) {
+      status.waypointManager.removeWaypoint(lastWaypoint);
+      onUndo?.();
+    }
+  };
+
   return {
     fileInputRef,
     handleFileChange,
     handlePanelClick,
     isSelected: status.panel === group,
+    undoLastWaypoint,
   };
 }

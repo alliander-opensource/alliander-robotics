@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import BackspaceIcon from "@mui/icons-material/Backspace";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import NorthIcon from "@mui/icons-material/North";
@@ -26,8 +27,13 @@ import "./panels.css";
 export function RoutePanel({ status }: Readonly<{ status: Status }>) {
   const wpm = status.waypointManager;
   const waypoints = wpm.getWaypoints("route");
-  const { fileInputRef, handleFileChange, handlePanelClick, isSelected } =
-    useWaypointPanel(status, "route");
+  const {
+    fileInputRef,
+    handleFileChange,
+    handlePanelClick,
+    isSelected,
+    undoLastWaypoint,
+  } = useWaypointPanel(status, "route");
 
   return (
     <Card
@@ -37,6 +43,36 @@ export function RoutePanel({ status }: Readonly<{ status: Status }>) {
       <div>
         <div className="sectionTitle">Route</div>
         <Stack direction="row" spacing={1}>
+          <Tooltip title="Undo last point">
+            <span>
+              <Button
+                variant="contained"
+                onClick={undoLastWaypoint}
+                disabled={waypoints.length < 1}
+              >
+                <BackspaceIcon />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip title="Clear all waypoints from map">
+            <span>
+              <Button
+                variant="contained"
+                type="button"
+                aria-label="Clear all waypoints"
+                onClick={() => {
+                  if (
+                    window.confirm(`Clear all ${waypoints.length} waypoints?`)
+                  ) {
+                    wpm.removeWaypoints("route");
+                  }
+                }}
+                disabled={waypoints.length === 0}
+              >
+                <DeleteIcon />
+              </Button>
+            </span>
+          </Tooltip>
           <Tooltip title="Save waypoints to file">
             <span>
               <Button
@@ -69,25 +105,6 @@ export function RoutePanel({ status }: Readonly<{ status: Status }>) {
             onChange={handleFileChange}
             hidden
           />
-          <Tooltip title="Clear all waypoints">
-            <span>
-              <Button
-                variant="contained"
-                type="button"
-                aria-label="Clear all waypoints"
-                onClick={() => {
-                  if (
-                    window.confirm(`Clear all ${waypoints.length} waypoints?`)
-                  ) {
-                    wpm.removeWaypoints("route");
-                  }
-                }}
-                disabled={waypoints.length === 0}
-              >
-                <DeleteIcon />
-              </Button>
-            </span>
-          </Tooltip>
         </Stack>
       </div>
       <Table>
