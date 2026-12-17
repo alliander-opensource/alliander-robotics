@@ -275,12 +275,6 @@ jobs:
     env:
       # Used by compose.py instead of the git branch name (because checkout just gives back HEAD)
       ALLIANDER_IMAGE_TAG: pr-${{ github.event.pull_request.number || github.run_id }}-${{ github.run_attempt }}
-    services:
-      # Job-local registry
-      registry:
-        image: registry:2
-        ports:
-          - 5000:5000
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
