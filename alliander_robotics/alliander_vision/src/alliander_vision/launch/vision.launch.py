@@ -17,7 +17,14 @@ debug_arg = LaunchArgument("debug", True)
 
 
 def launch_setup(context: LaunchContext) -> list:
-    """Create the object detection node using the configured camera topics."""
+    """Create the object detection node using the configured camera topics.
+
+    Args:
+        context (LaunchContext): The current launch context.
+
+    Returns:
+        list: The registered object detection node.
+    """
     object_detection = Node(
         package="alliander_vision",
         executable="object_detection",
@@ -36,7 +43,11 @@ def launch_setup(context: LaunchContext) -> list:
 
 
 def generate_launch_description() -> LaunchDescription:
-    """Generate the launch description."""
+    """Generate the launch description.
+
+    Returns:
+        LaunchDescription: The vision launch description.
+    """
     return LaunchDescription(
         [
             namespace_arg.declaration,

@@ -7,11 +7,11 @@
 #include <tf2_ros/buffer.h>
 #include <tf2_ros/transform_listener.h>
 
-#include <sensor_msgs/msg/camera_info.hpp>
-#include <sensor_msgs/msg/image.hpp>
+#include <alliander_interfaces/srv/get_position_of_object.hpp>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
-#include <alliander_interfaces/srv/get_position_of_object.hpp>
+#include <sensor_msgs/msg/camera_info.hpp>
+#include <sensor_msgs/msg/image.hpp>
 
 #include "DebugWindows/DebugWindows.hpp"
 #include "HumanDetection.hpp"
@@ -96,6 +96,8 @@ class Detector {
   ObjectDetectionFactory object_detection_factory_;
   /** @brief Human-motion detector used to provide detected regions. */
   HumanDetection human_detector_;
+  /** @brief Separate motion history for debug visualization. */
+  HumanDetection debug_human_detector_;
   /** @brief Optional visualization and tuning interface. */
   std::unique_ptr<debug_windows::Controller> debug_windows_;
 

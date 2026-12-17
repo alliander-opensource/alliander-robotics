@@ -6,8 +6,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <optional>
 #include <opencv2/imgproc.hpp>
+#include <optional>
 #include <vector>
 
 HumanDetection::HumanDetection() = default;
@@ -29,11 +29,10 @@ std::optional<ObjectDetectionResult> HumanDetection::find_object(
 
   for (const cv::Rect& motion : people) {
     const cv::Point2f samples[] = {
-        cv::Point2f(
-            static_cast<float>(motion.x) +
-                static_cast<float>(motion.width) / 2.0f,
-            static_cast<float>(motion.y) +
-                static_cast<float>(motion.height) / 2.0f),
+        cv::Point2f(static_cast<float>(motion.x) +
+                        static_cast<float>(motion.width) / 2.0f,
+                    static_cast<float>(motion.y) +
+                        static_cast<float>(motion.height) / 2.0f),
         cv::Point2f(static_cast<float>(motion.x), static_cast<float>(motion.y)),
         cv::Point2f(static_cast<float>(motion.x + motion.width - 1),
                     static_cast<float>(motion.y)),

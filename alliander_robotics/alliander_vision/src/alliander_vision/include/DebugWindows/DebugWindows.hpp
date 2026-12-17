@@ -137,7 +137,6 @@ class Controller {
         &value);
     cv::setTrackbarPos(name, settings_window, value);
   }
-
 };
 
 }  // namespace debug_windows

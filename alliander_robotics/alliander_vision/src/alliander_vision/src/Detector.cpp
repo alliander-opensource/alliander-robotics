@@ -16,9 +16,9 @@
 #include <geometry_msgs/msg/point_stamped.hpp>
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <optional>
-#include <stdexcept>
 #include <sensor_msgs/msg/camera_info.hpp>
 #include <sensor_msgs/msg/image.hpp>
+#include <stdexcept>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <thread>
 
@@ -27,15 +27,25 @@ Detector::Detector(bool debug_enabled)
       camera_(std::make_shared<RosCamera>()),
       object_detection_factory_(params_) {
   object_finder_ = std::make_unique<ScrewdriverDetector>();
-  get_position_service_ = node_->create_service<
-      alliander_interfaces::srv::GetPositionOfObject>(
-      "get_position_of_object",
-      [this](
-          const std::shared_ptr<
-              alliander_interfaces::srv::GetPositionOfObject::Request>
-              request,
-          std::shared_ptr<alliander_interfaces::srv::GetPositionOfObject::Response>
-              response) { handle_get_position(request, response); });
+  get_position_service_ =
+      node_->create_service<alliander_interfaces::srv::GetPositionOfObject>(
+          "get_position_of_object",
+          [this](const std::shared_ptr<
+                     alliander_interfaces::srv::GetPositionOfObject::Request>
+                     request,
+                 std::shared_ptr<
+                     alliander_interfaces::srv::GetPositionOfObject::Response>
+                     response) {
+            try {
+              handle_get_position(request, response);
+            } catch (const std::exception& error) {
+              response->success = false;
+              response->message =
+                  "Detection failed: " + std::string(error.what());
+              RCLCPP_ERROR(node_->get_logger(), "%s",
+                           response->message.c_str());
+            }
+          });
   node_->declare_parameter<std::string>("base_frame", "base");
   node_->declare_parameter<std::string>("camera_frame",
                                         "arm_color_optical_frame");
@@ -85,7 +95,8 @@ Detector::Detector(bool debug_enabled)
 }
 
 void Detector::handle_get_position(
-    const std::shared_ptr<alliander_interfaces::srv::GetPositionOfObject::Request>
+    const std::shared_ptr<
+        alliander_interfaces::srv::GetPositionOfObject::Request>
         request,
     std::shared_ptr<alliander_interfaces::srv::GetPositionOfObject::Response>
         response) {
@@ -173,33 +184,41 @@ void Detector::handle_get_position(
 }
 
 std::int32_t Detector::run() {
+  std::thread executor_thread([this] { executor_.spin(); });
   std::uint64_t last_processed_frame = 0;
   cv::Mat frame;
   RCLCPP_INFO(node_->get_logger(), "Waiting for RealSense camera images");
-  while (rclcpp::ok()) {
-    executor_.spin_some();
+  try {
+    while (rclcpp::ok()) {
+      if (camera_->get_frame(frame) &&
+          camera_->frame_sequence() != last_processed_frame) {
+        last_processed_frame = camera_->frame_sequence();
+        const std::vector<cv::Rect> moving_regions =
+            debug_human_detector_.detect(frame);
+        if (debug_windows_) {
+          const DetectorOutput output = object_finder_->find(frame, params_);
+          debug_windows_->show_output(frame, output);
+          debug_windows_->show_human_detections(frame, moving_regions);
+        }
+      }
 
-    if (camera_->get_frame(frame) &&
-        camera_->frame_sequence() != last_processed_frame) {
-      last_processed_frame = camera_->frame_sequence();
-      const std::vector<cv::Rect> moving_regions =
-          human_detector_.detect(frame);
       if (debug_windows_) {
-        const DetectorOutput output = object_finder_->find(frame, params_);
-        debug_windows_->show_output(frame, output);
-        debug_windows_->show_human_detections(frame, moving_regions);
+        const std::int32_t key = debug_windows_->wait_key();
+        if (key == 'q' || key == 27) {
+          break;
+        }
+      } else {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
       }
     }
-
-    if (debug_windows_) {
-      const std::int32_t key = debug_windows_->wait_key();
-      if (key == 'q' || key == 27) {
-        break;
-      }
-    } else {
-      std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    }
+  } catch (...) {
+    executor_.cancel();
+    executor_thread.join();
+    throw;
   }
+
+  executor_.cancel();
+  executor_thread.join();
   return 0;
 }
 

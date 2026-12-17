@@ -6,11 +6,9 @@
 
 std::vector<Detection> DetectorOutput::screwdrivers() const {
   std::vector<Detection> result;
-  for (const Detection& detection : detections) {
-    if (detection.is_screwdriver) {
-      result.push_back(detection);
-    }
-  }
+  std::copy_if(
+      detections.begin(), detections.end(), std::back_inserter(result),
+      [](const Detection& detection) { return detection.is_screwdriver; });
   return result;
 }
 

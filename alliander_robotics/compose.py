@@ -474,7 +474,10 @@ class Compose:
                     if platform.platform_type == "ChargingStation":
                         continue
                     self.add_service(content, "platform", platform)
-                    if platform.package() == "alliander_realsense" and not self.simulator:
+                    if (
+                        platform.package() == "alliander_realsense"
+                        and not self.simulator
+                    ):
                         self.add_service(content, "vision", platform)
                     if getattr(platform, "behavior", False):
                         self.add_service(content, "behavior", platform)

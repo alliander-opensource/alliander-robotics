@@ -7,16 +7,17 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cv_bridge/cv_bridge.hpp>
+#include <sensor_msgs/image_encodings.hpp>
 #include <stdexcept>
 #include <vector>
 
-#include <cv_bridge/cv_bridge.hpp>
-#include <sensor_msgs/image_encodings.hpp>
-
 void RosCamera::set_color(
     const sensor_msgs::msg::Image::ConstSharedPtr& message) {
-  color_ = cv_bridge::toCvCopy(message, sensor_msgs::image_encodings::BGR8)
-               ->image;
+  cv::Mat color =
+      cv_bridge::toCvCopy(message, sensor_msgs::image_encodings::BGR8)->image;
+  std::lock_guard<std::mutex> lock(mutex_);
+  color_ = std::move(color);
   ++frame_sequence_;
 }
 
@@ -28,12 +29,15 @@ void RosCamera::set_depth(
                                 message->encoding);
   }
 
-  depth_ = cv_bridge::toCvCopy(message)->image;
+  cv::Mat depth = cv_bridge::toCvCopy(message)->image;
+  std::lock_guard<std::mutex> lock(mutex_);
+  depth_ = std::move(depth);
   depth_encoding_ = message->encoding;
 }
 
 void RosCamera::set_camera_info(
     const sensor_msgs::msg::CameraInfo::ConstSharedPtr& message) {
+  std::lock_guard<std::mutex> lock(mutex_);
   focal_x_ = message->k[0];
   focal_y_ = message->k[4];
   center_x_ = message->k[2];
@@ -41,6 +45,7 @@ void RosCamera::set_camera_info(
 }
 
 bool RosCamera::get_frame(cv::Mat& frame) {
+  std::lock_guard<std::mutex> lock(mutex_);
   if (color_.empty()) {
     return false;
   }
@@ -48,7 +53,12 @@ bool RosCamera::get_frame(cv::Mat& frame) {
   return true;
 }
 
-std::optional<float> RosCamera::get_distance(
+std::optional<float> RosCamera::get_distance(const cv::Point2f& pixel) const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  return get_distance_unlocked(pixel);
+}
+
+std::optional<float> RosCamera::get_distance_unlocked(
     const cv::Point2f& pixel) const {
   if (depth_.empty() || !std::isfinite(pixel.x) || !std::isfinite(pixel.y)) {
     return std::nullopt;
@@ -85,7 +95,8 @@ std::optional<float> RosCamera::get_distance(
 
 std::optional<cv::Point3f> RosCamera::get_position(
     const cv::Point2f& pixel) const {
-  const std::optional<float> distance = get_distance(pixel);
+  std::lock_guard<std::mutex> lock(mutex_);
+  const std::optional<float> distance = get_distance_unlocked(pixel);
   if (!distance || focal_x_ <= 0.0 || focal_y_ <= 0.0) {
     return std::nullopt;
   }
@@ -97,4 +108,7 @@ std::optional<cv::Point3f> RosCamera::get_position(
   return cv::Point3f(x, y, *distance);
 }
 
-std::uint64_t RosCamera::frame_sequence() const { return frame_sequence_; }
+std::uint64_t RosCamera::frame_sequence() const {
+  std::lock_guard<std::mutex> lock(mutex_);
+  return frame_sequence_;
+}
