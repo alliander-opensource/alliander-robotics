@@ -13,14 +13,6 @@ from mashumaro.mixins.json import DataClassJSONMixin
 from mashumaro.types import Discriminator
 
 
-class TestFork:
-    """Test class for PR."""
-
-    def __init__(self) -> None:
-        """Pass"""
-        pass
-
-
 def link(
     parent_platform: Platform,
     child_platform: Platform,
