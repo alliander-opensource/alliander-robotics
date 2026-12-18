@@ -3,18 +3,30 @@
 // # SPDX-License-Identifier: Apache-2.0
 
 import { TransitiveCapability } from "@transitive-sdk/utils-web";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Robot } from "../missionHelpers";
 import "./capability.css";
 import { generateJWT } from "./jwt";
 import "./Teleoperation.css";
 
+export interface TeleoperationSettings {
+  camera_only: boolean;
+  bitrate: number;
+  framerate: number;
+}
+
 export function Teleoperation({
   robot,
   camera,
-  camera_only,
-}: Readonly<{ robot: Robot; camera: string; camera_only: boolean }>) {
+  settings,
+}: Readonly<{
+  robot: Robot;
+  camera: string;
+  settings: TeleoperationSettings;
+}>) {
   const [capability, setCapability] = useState(<div></div>);
+
+  const settings_ref = useRef(settings);
 
   // Load the WebRTC capability with the given JWT token.
   const load_capability = useCallback(
@@ -24,7 +36,7 @@ export function Teleoperation({
         return;
       }
       const embed = (
-        <div className={camera_only ? "camera_only" : ""}>
+        <div className={settings_ref.current.camera_only ? "camera_only" : ""}>
           <TransitiveCapability
             key={`${robot}`}
             jwt={token}
@@ -39,12 +51,14 @@ export function Teleoperation({
             control_type="sensor_msgs/Joy"
             alwayson="true"
             inverted="true"
+            bitrate={settings_ref.current.bitrate}
+            framerate={`${String(settings_ref.current.framerate)}/1`}
           />
         </div>
       );
       setCapability(<div className="capability">{embed}</div>);
     },
-    [robot, camera, camera_only],
+    [robot, camera],
   );
 
   // Generate JWT token on mount

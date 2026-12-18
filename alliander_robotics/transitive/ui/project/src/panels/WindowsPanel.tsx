@@ -5,6 +5,7 @@
 import Card from "@mui/material/Card";
 import { HealthMonitor } from "../capabilities/HealthMonitor";
 import { RosTool } from "../capabilities/RosTool";
+import type { TeleoperationSettings } from "../capabilities/Teleoperation";
 import { Teleoperation } from "../capabilities/Teleoperation";
 import type { Ros } from "../ros/ros";
 import { FloatingPanel } from "./floating_panel/FloatingPanel";
@@ -17,8 +18,13 @@ export function WindowsPanel({
   ros,
 }: Readonly<{ robot: Robot; camera: Camera; ros: Ros }>) {
   const rosTool = <RosTool />;
+  const settings: TeleoperationSettings = {
+    camera_only: false,
+    bitrate: 100,
+    framerate: 15,
+  };
   const teleoperation = (
-    <Teleoperation robot={robot} camera={camera} camera_only={false} />
+    <Teleoperation robot={robot} camera={camera} settings={settings} />
   );
   const healthMonitor = <HealthMonitor robot={robot} ros={ros} />;
 
