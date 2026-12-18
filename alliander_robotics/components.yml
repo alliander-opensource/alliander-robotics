@@ -66,6 +66,10 @@ realsense:
   base_image: allianderrobotics/base
   repository: allianderrobotics/realsense
   dockerfile: alliander_realsense/alliander_realsense.Dockerfile
+vision:
+  base_image: allianderrobotics/base
+  repository: allianderrobotics/vision
+  dockerfile: alliander_vision/alliander_vision.Dockerfile
 robotiq:
   base_image: allianderrobotics/base
   repository: allianderrobotics/robotiq

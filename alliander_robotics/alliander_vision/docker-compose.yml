@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: Alliander N. V.
+#
+# SPDX-License-Identifier: Apache-2.0
+services:
+  alliander_vision:
+    image: allianderrobotics/vision
+    container_name: alliander_vision
+    network_mode: host
+    mem_limit: 6gb
+    tty: true
+    env_file:
+      - .env
+    volumes:
+      - "/tmp/.X11-unix:/tmp/.X11-unix"
+    command: ["/bin/bash", "-c", "ros2 launch alliander_vision vision.launch.py"]
