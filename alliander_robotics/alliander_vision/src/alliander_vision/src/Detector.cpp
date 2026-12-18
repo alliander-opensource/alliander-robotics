@@ -27,25 +27,23 @@ Detector::Detector(bool debug_enabled)
       camera_(std::make_shared<RosCamera>()),
       object_detection_factory_(params_) {
   object_finder_ = std::make_unique<ScrewdriverDetector>();
-  get_position_service_ =
-      node_->create_service<vision_interfaces::srv::GetPositionOfObject>(
-          "get_position_of_object",
-          [this](const std::shared_ptr<
-                     vision_interfaces::srv::GetPositionOfObject::Request>
-                     request,
-                 std::shared_ptr<
-                     vision_interfaces::srv::GetPositionOfObject::Response>
-                     response) {
-            try {
-              handle_get_position(request, response);
-            } catch (const std::exception& error) {
-              response->success = false;
-              response->message =
-                  "Detection failed: " + std::string(error.what());
-              RCLCPP_ERROR(node_->get_logger(), "%s",
-                           response->message.c_str());
-            }
-          });
+  get_position_service_ = node_->create_service<
+      vision_interfaces::srv::GetPositionOfObject>(
+      "get_position_of_object",
+      [this](
+          const std::shared_ptr<
+              vision_interfaces::srv::GetPositionOfObject::Request>
+              request,
+          std::shared_ptr<vision_interfaces::srv::GetPositionOfObject::Response>
+              response) {
+        try {
+          handle_get_position(request, response);
+        } catch (const std::exception& error) {
+          response->success = false;
+          response->message = "Detection failed: " + std::string(error.what());
+          RCLCPP_ERROR(node_->get_logger(), "%s", response->message.c_str());
+        }
+      });
   node_->declare_parameter<std::string>("base_frame", "base");
   node_->declare_parameter<std::string>("camera_frame",
                                         "arm_color_optical_frame");
@@ -95,8 +93,7 @@ Detector::Detector(bool debug_enabled)
 }
 
 void Detector::handle_get_position(
-    const std::shared_ptr<
-        vision_interfaces::srv::GetPositionOfObject::Request>
+    const std::shared_ptr<vision_interfaces::srv::GetPositionOfObject::Request>
         request,
     std::shared_ptr<vision_interfaces::srv::GetPositionOfObject::Response>
         response) {

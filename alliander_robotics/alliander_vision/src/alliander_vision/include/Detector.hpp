@@ -7,11 +7,11 @@
 #include <tf2_ros/buffer.h>
 #include <tf2_ros/transform_listener.h>
 
-#include <vision_interfaces/srv/get_position_of_object.hpp>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/camera_info.hpp>
 #include <sensor_msgs/msg/image.hpp>
+#include <vision_interfaces/srv/get_position_of_object.hpp>
 
 #include "DebugWindows/DebugWindows.hpp"
 #include "HumanDetection.hpp"
