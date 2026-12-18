@@ -18,7 +18,7 @@ find_package(sensor_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
-find_package(alliander_interfaces REQUIRED)
+find_package(vision_interfaces REQUIRED)
 
 add_executable(object_detection
         src/main.cpp
@@ -51,7 +51,7 @@ ament_target_dependencies(object_detection
         tf2
         tf2_ros
         tf2_geometry_msgs
-        alliander_interfaces
+        vision_interfaces
 )
 
 install(TARGETS object_detection DESTINATION lib/${PROJECT_NAME})

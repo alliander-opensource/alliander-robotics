@@ -7,7 +7,7 @@
 #include <tf2_ros/buffer.h>
 #include <tf2_ros/transform_listener.h>
 
-#include <alliander_interfaces/srv/get_position_of_object.hpp>
+#include <vision_interfaces/srv/get_position_of_object.hpp>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/camera_info.hpp>
@@ -63,9 +63,9 @@ class Detector {
    * object in the base frame.
    */
   void handle_get_position(
-      std::shared_ptr<alliander_interfaces::srv::GetPositionOfObject::Request>
+      std::shared_ptr<vision_interfaces::srv::GetPositionOfObject::Request>
           request,
-      std::shared_ptr<alliander_interfaces::srv::GetPositionOfObject::Response>
+      std::shared_ptr<vision_interfaces::srv::GetPositionOfObject::Response>
           response);
 
   /** @brief ROS2 node used by this detector. */
@@ -73,7 +73,7 @@ class Detector {
   /** @brief Executor that dispatches the node's callbacks. */
   rclcpp::executors::SingleThreadedExecutor executor_;
   /** @brief Service that returns the position of a requested object. */
-  rclcpp::Service<alliander_interfaces::srv::GetPositionOfObject>::SharedPtr
+  rclcpp::Service<vision_interfaces::srv::GetPositionOfObject>::SharedPtr
       get_position_service_;
   /** @brief Color images from the RealSense camera. */
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr color_subscription_;

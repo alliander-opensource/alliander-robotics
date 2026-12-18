@@ -28,13 +28,13 @@ Detector::Detector(bool debug_enabled)
       object_detection_factory_(params_) {
   object_finder_ = std::make_unique<ScrewdriverDetector>();
   get_position_service_ =
-      node_->create_service<alliander_interfaces::srv::GetPositionOfObject>(
+      node_->create_service<vision_interfaces::srv::GetPositionOfObject>(
           "get_position_of_object",
           [this](const std::shared_ptr<
-                     alliander_interfaces::srv::GetPositionOfObject::Request>
+                     vision_interfaces::srv::GetPositionOfObject::Request>
                      request,
                  std::shared_ptr<
-                     alliander_interfaces::srv::GetPositionOfObject::Response>
+                     vision_interfaces::srv::GetPositionOfObject::Response>
                      response) {
             try {
               handle_get_position(request, response);
@@ -96,9 +96,9 @@ Detector::Detector(bool debug_enabled)
 
 void Detector::handle_get_position(
     const std::shared_ptr<
-        alliander_interfaces::srv::GetPositionOfObject::Request>
+        vision_interfaces::srv::GetPositionOfObject::Request>
         request,
-    std::shared_ptr<alliander_interfaces::srv::GetPositionOfObject::Response>
+    std::shared_ptr<vision_interfaces::srv::GetPositionOfObject::Response>
         response) {
   response->success = false;
   response->message.clear();
