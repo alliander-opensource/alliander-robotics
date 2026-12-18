@@ -4,32 +4,33 @@
 
 import { TransitiveCapability } from "@transitive-sdk/utils-web";
 import { useEffect, useRef, useState } from "react";
+import type { Robot } from "../missionHelpers";
 import type { Ros } from "../ros/ros";
 import "./capability.css";
 import "./HealthMonitor.css";
 import { generateJWT } from "./jwt";
 
 export function HealthMonitor({
-  device,
+  robot,
   ros,
-}: Readonly<{ device: string; ros: Ros }>) {
+}: Readonly<{ robot: Robot; ros: Ros }>) {
   const [jwtToken, setJwtToken] = useState("");
   const [jwtError, setJwtError] = useState<string | null>(null);
   const [capability, setCapability] = useState(
     <div className="health-capability"></div>,
   );
 
-  const device_ref = useRef(device);
+  const robot_ref = useRef(robot);
 
   // Generate JWT token on mount
   useEffect(() => {
-    generateJWT(device, "@transitive-robotics/health-monitoring").then(
+    generateJWT(robot, "@transitive-robotics/health-monitoring").then(
       ({ jwtToken: token, jwtError: error }) => {
         setJwtToken(token);
         setJwtError(error);
       },
     );
-  }, [device]);
+  }, [robot]);
 
   // Update the capability when the JWT token changes
   useEffect(() => {
@@ -39,7 +40,7 @@ export function HealthMonitor({
 
     const embed = (
       <TransitiveCapability
-        key={`${device_ref.current}`}
+        key={`${robot_ref.current}`}
         jwt={jwtToken}
         ssl="true"
       />
