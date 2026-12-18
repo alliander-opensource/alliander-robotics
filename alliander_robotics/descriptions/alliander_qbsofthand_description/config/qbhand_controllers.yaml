@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: Alliander N. V.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+/**:
+  controller_manager:
+    ros__parameters:
+      update_rate: 1000
+
+      joint_state_broadcaster:
+        type: joint_state_broadcaster/JointStateBroadcaster
+
+      gripper_controller:
+        type: effort_controllers/JointGroupEffortController
+
+      virtual_gripper_controller:
+        type: position_controllers/JointGroupPositionController
+
+  joint_state_broadcaster:
+    ros__parameters:
+      publish_rate: 50.0
+
+  gripper_controller:
+    ros__parameters:
+      joints:
+        - qbhand_index_distal_joint
+        - qbhand_index_distal_virtual_joint
+        - qbhand_index_knuckle_joint
+        - qbhand_index_middle_joint
+        - qbhand_index_middle_virtual_joint
+        - qbhand_index_proximal_joint
+        - qbhand_index_proximal_virtual_joint
+        - qbhand_little_distal_joint
+        - qbhand_little_distal_virtual_joint
+        - qbhand_little_knuckle_joint
+        - qbhand_little_middle_joint
+        - qbhand_little_middle_virtual_joint
+        - qbhand_little_proximal_joint
+        - qbhand_little_proximal_virtual_joint
+        - qbhand_middle_distal_joint
+        - qbhand_middle_distal_virtual_joint
+        - qbhand_middle_knuckle_joint
+        - qbhand_middle_middle_joint
+        - qbhand_middle_middle_virtual_joint
+        - qbhand_middle_proximal_joint
+        - qbhand_middle_proximal_virtual_joint
+        - qbhand_ring_distal_joint
+        - qbhand_ring_distal_virtual_joint
+        - qbhand_ring_knuckle_joint
+        - qbhand_ring_middle_joint
+        - qbhand_ring_middle_virtual_joint
+        - qbhand_ring_proximal_joint
+        - qbhand_ring_proximal_virtual_joint
+        - qbhand_thumb_distal_joint
+        - qbhand_thumb_distal_virtual_joint
+        - qbhand_thumb_knuckle_joint
+        - qbhand_thumb_proximal_joint
+        - qbhand_thumb_proximal_virtual_joint
+      interface_name: effort
+
+  virtual_gripper_controller:
+    ros__parameters:
+      joints:
+        - qbhand_synergy_joint
+      interface_name: position

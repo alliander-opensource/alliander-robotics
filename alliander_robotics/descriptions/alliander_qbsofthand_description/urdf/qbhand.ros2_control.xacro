@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<!--
+SPDX-FileCopyrightText: Alliander N. V.
+
+SPDX-License-Identifier: Apache-2.0
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="qbhand_configure_joint" params="joint_name interface_name initial_position">
+    <joint name="${joint_name}">
+      <command_interface name="${interface_name}" />
+      <state_interface name="position">
+        <param name="initial_value">${initial_position}</param>
+      </state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="qbhand_ros2_control" params="namespace hand_prefix:='qbhand'">
+    <ros2_control name="${namespace}_gazebo_system" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      </hardware>
+
+      <!--
+        Gazebo simulation removes URDF mimic tags and follows the hand
+        simulator's calculated position for every movable joint. These
+        initial values are the mimic-derived pose at synergy 0.1236 rad.
+      -->
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_index_distal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_index_distal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_index_knuckle_joint" interface_name="effort" initial_position="-0.02472" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_index_middle_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_index_middle_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_index_proximal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_index_proximal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_little_distal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_little_distal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_little_knuckle_joint" interface_name="effort" initial_position="0.04944" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_little_middle_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_little_middle_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_little_proximal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_little_proximal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_middle_distal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_middle_distal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_middle_knuckle_joint" interface_name="effort" initial_position="0.0" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_middle_middle_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_middle_middle_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_middle_proximal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_middle_proximal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_ring_distal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_ring_distal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_ring_knuckle_joint" interface_name="effort" initial_position="0.02472" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_ring_middle_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_ring_middle_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_ring_proximal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_ring_proximal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_synergy_joint" interface_name="position" initial_position="0.1236" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_thumb_distal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_thumb_distal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_thumb_knuckle_joint" interface_name="effort" initial_position="0.3141912" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_thumb_proximal_joint" interface_name="effort" initial_position="0.097026" />
+      <xacro:qbhand_configure_joint joint_name="${hand_prefix}_thumb_proximal_virtual_joint" interface_name="effort" initial_position="0.097026" />
+    </ros2_control>
+
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(find qbhand_description)/config/qbhand_controllers.yaml</parameters>
+        <ros>
+          <namespace>${namespace}</namespace>
+        </ros>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+</robot>

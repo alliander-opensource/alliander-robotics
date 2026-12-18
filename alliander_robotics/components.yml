@@ -62,6 +62,10 @@ ouster:
   base_image: allianderrobotics/base
   repository: allianderrobotics/ouster
   dockerfile: alliander_ouster/alliander_ouster.Dockerfile
+qbsofthand:
+  base_image: allianderrobotics/base
+  repository: allianderrobotics/qbsofthand
+  dockerfile: alliander_qbsofthand/alliander_qbsofthand.Dockerfile
 realsense:
   base_image: allianderrobotics/base
   repository: allianderrobotics/realsense
