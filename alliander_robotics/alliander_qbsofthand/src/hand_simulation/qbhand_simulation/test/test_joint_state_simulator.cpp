@@ -338,7 +338,7 @@ TEST_F(JointStateSimulatorTest, ReportsLiveClosureAndNonnegativeSpeed) {
   ASSERT_NE(idle_response, nullptr);
   EXPECT_DOUBLE_EQ(idle_response->position, 0.0);
   EXPECT_DOUBLE_EQ(idle_response->voltage, 24.0);
-  EXPECT_DOUBLE_EQ(idle_response->current, 250.0);
+  EXPECT_DOUBLE_EQ(idle_response->current, 300.0);
   EXPECT_DOUBLE_EQ(idle_response->velocity, 0.0);
 
   ASSERT_NE(send_position(100.0), nullptr);
@@ -355,7 +355,7 @@ TEST_F(JointStateSimulatorTest, ReportsLiveClosureAndNonnegativeSpeed) {
   EXPECT_GT(closing_response->velocity, 0.0);
 
   std::this_thread::sleep_for(std::chrono::milliseconds(400));
-  ASSERT_NE(send_position(0.0), nullptr);
+  ASSERT_NE(send_position(0.0, 12.5), nullptr);
   std::this_thread::sleep_for(std::chrono::milliseconds(50));
   const auto opening_response = get_statistics();
 

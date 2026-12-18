@@ -31,7 +31,30 @@ JointStateSimulator::JointStateSimulator(const rclcpp::NodeOptions& options)
       declare_parameter<std::string>("joint_states_topic", "/joint_states");
   const std::string command_topic =
       declare_parameter<std::string>("command_topic", "");
-  const double publish_rate = declare_parameter<double>("publish_rate", 50.0);
+  const std::string position_command_topic =
+      declare_parameter<std::string>("position_command_topic", "");
+  const std::string measured_states_topic = declare_parameter<std::string>(
+      "measured_joint_states_topic", "/joint_states");
+  const std::string contact_topic =
+      declare_parameter<std::string>("contact_topic", "");
+  const double finger_stiffness =
+      declare_parameter<double>("finger_stiffness", 0.3);
+  const double finger_damping =
+      declare_parameter<double>("finger_damping", 0.0005);
+  max_finger_effort_ = declare_parameter<double>("max_finger_effort", 0.25);
+  effort_ramp_duration_ =
+      declare_parameter<double>("effort_ramp_duration", 1.0);
+  if (finger_stiffness <= 0.0 || finger_damping < 0.0) {
+    throw std::runtime_error(
+        "finger_stiffness must be positive and finger_damping nonnegative.");
+  }
+  if (max_finger_effort_ <= 0.0 || effort_ramp_duration_ <= 0.0) {
+    throw std::runtime_error(
+        "max_finger_effort and effort_ramp_duration must be positive.");
+  }
+  finger_stiffness_ = finger_stiffness;
+  finger_damping_ = finger_damping;
+  const double publish_rate = declare_parameter<double>("publish_rate", 200.0);
 
   command_joint_ =
       declare_parameter<std::string>("command_joint", "qbhand_synergy_joint");
@@ -53,7 +76,17 @@ JointStateSimulator::JointStateSimulator(const rclcpp::NodeOptions& options)
     throw std::runtime_error(
         "current_limit_ma must be between 250 and 400 mA for this API.");
   }
+  // Apply the configured current ceiling from the first control update so the
+  // hand starts with a supported pose instead of gravity-free joint commands.
+  commanded_current_limit_ma_ = static_cast<uint32_t>(current_limit_ma_);
   load_urdf(urdf_path);
+  for (const auto& name : joint_order_) {
+    if (name == command_joint_) {
+      position_joint_order_.push_back(name);
+    } else {
+      effort_joint_order_.push_back(name);
+    }
+  }
   if (roots_.find(command_joint_) == roots_.end()) {
     std::ostringstream available;
     for (const auto& item : roots_) {
@@ -97,6 +130,25 @@ JointStateSimulator::JointStateSimulator(const rclcpp::NodeOptions& options)
     command_publisher_ =
         create_publisher<std_msgs::msg::Float64MultiArray>(command_topic, 10);
   }
+  if (!position_command_topic.empty()) {
+    position_command_publisher_ =
+        create_publisher<std_msgs::msg::Float64MultiArray>(
+            position_command_topic, 10);
+  }
+  if (!measured_states_topic.empty()) {
+    joint_state_subscription_ =
+        create_subscription<sensor_msgs::msg::JointState>(
+            measured_states_topic, 10,
+            std::bind(&JointStateSimulator::on_joint_states, this,
+                      std::placeholders::_1));
+  }
+  if (!contact_topic.empty()) {
+    contact_subscription_ =
+        create_subscription<ros_gz_interfaces::msg::Contacts>(
+            contact_topic, 50,
+            std::bind(&JointStateSimulator::on_contacts, this,
+                      std::placeholders::_1));
+  }
   set_closure_service_ = create_service<qbhand_interfaces::srv::SetClosure>(
       service_name, std::bind(&JointStateSimulator::on_set_closure, this,
                               std::placeholders::_1, std::placeholders::_2));
@@ -109,6 +161,8 @@ JointStateSimulator::JointStateSimulator(const rclcpp::NodeOptions& options)
       stop_service_name,
       std::bind(&JointStateSimulator::on_stop, this, std::placeholders::_1,
                 std::placeholders::_2));
+  effort_enabled_ = true;
+  effort_ramp_start_ = std::chrono::steady_clock::now();
   timer_ =
       create_wall_timer(std::chrono::duration<double>(1.0 / publish_rate),
                         std::bind(&JointStateSimulator::publish_state, this));
@@ -124,10 +178,10 @@ JointStateSimulator::JointStateSimulator(const rclcpp::NodeOptions& options)
               full_stroke_duration_, static_cast<long long>(current_limit_ma_));
   RCLCPP_INFO(get_logger(), "Initial %s position: %.4f rad.",
               command_joint_.c_str(), initial_position);
-  RCLCPP_WARN(get_logger(),
-              "Finger joint targets are calculated from URDF mimic "
-              "relations and commanded directly; contact forces, tendon "
-              "compliance, and measured finger feedback are not simulated.");
+  RCLCPP_INFO(get_logger(),
+              "Finger targets follow URDF mimic relations through compliant "
+              "effort control (Kp %.3f Nm/rad, Kd %.3f Nm s/rad, max %.3f Nm).",
+              finger_stiffness_, finger_damping_, max_finger_effort_);
   RCLCPP_INFO(get_logger(),
               "Hardware position calibration maps 0-100%% to %s limits [%.4f, "
               "%.4f] rad.",
@@ -143,6 +197,80 @@ void JointStateSimulator::on_stop(
 
   motions_.clear();
   RCLCPP_INFO(get_logger(), "Stopped all joint motions.");
+}
+
+void JointStateSimulator::on_joint_states(
+    const sensor_msgs::msg::JointState::SharedPtr message) {
+  const size_t count = std::min(message->name.size(), message->position.size());
+  for (size_t i = 0; i < count; ++i) {
+    if (joints_.find(message->name[i]) == joints_.end()) {
+      continue;
+    }
+    measured_positions_[message->name[i]] = message->position[i];
+    if (i < message->velocity.size()) {
+      measured_velocities_[message->name[i]] = message->velocity[i];
+    }
+  }
+}
+
+void JointStateSimulator::on_contacts(
+    const ros_gz_interfaces::msg::Contacts::SharedPtr message) {
+  const auto finger_link = [](const std::string& collision_name) {
+    const size_t start = collision_name.find("qbhand_");
+    if (start == std::string::npos) {
+      return std::string{};
+    }
+    const size_t end = collision_name.find("::", start);
+    const std::string link = collision_name.substr(
+        start, end == std::string::npos ? std::string::npos : end - start);
+    if (link.find("_link") == std::string::npos ||
+        (link.find("thumb") == std::string::npos &&
+         link.find("index") == std::string::npos &&
+         link.find("middle") == std::string::npos &&
+         link.find("ring") == std::string::npos &&
+         link.find("little") == std::string::npos)) {
+      return std::string{};
+    }
+    return link;
+  };
+
+  const auto motion = motions_.find(command_joint_);
+  if (motion == motions_.end() ||
+      motion->second.target <= motion->second.start) {
+    return;
+  }
+
+  for (const auto& contact : message->contacts) {
+    const std::string first = finger_link(contact.collision1.name);
+    const std::string second = finger_link(contact.collision2.name);
+    if (!first.empty() && second.empty()) {
+      contacted_finger_links_.insert(first);
+    } else if (!second.empty() && first.empty()) {
+      contacted_finger_links_.insert(second);
+    }
+  }
+
+  const bool thumb_contact =
+      std::any_of(contacted_finger_links_.begin(),
+                  contacted_finger_links_.end(), [](const std::string& name) {
+                    return name.find("thumb") != std::string::npos;
+                  });
+  const bool opposing_contact =
+      std::any_of(contacted_finger_links_.begin(),
+                  contacted_finger_links_.end(), [](const std::string& name) {
+                    return name.find("thumb") == std::string::npos;
+                  });
+  if (!thumb_contact || !opposing_contact) {
+    return;
+  }
+
+  motions_.erase(command_joint_);
+  commanded_closure_percent_ = closure_percent();
+  RCLCPP_INFO(get_logger(),
+              "Stopped hand closure at %.1f%% after Gazebo contact between "
+              "the thumb and opposing fingers.",
+              commanded_closure_percent_);
+  contacted_finger_links_.clear();
 }
 
 bool JointStateSimulator::is_movable(const urdf::Joint& joint) {
@@ -199,8 +327,7 @@ void JointStateSimulator::load_urdf(const std::string& path) {
         "URDF contains no movable joints or independent movable joints.");
   }
 
-  // The command controller consumes a position array, so keep its joint order
-  // stable and share that order with the controller configuration.
+  // Keep the effort command order stable and shared with the controller YAML.
   std::sort(joint_order_.begin(), joint_order_.end());
 
   for (const auto& item : joints_) {
@@ -418,9 +545,14 @@ void JointStateSimulator::on_set_closure(
 
   const double current = positions_.at(command_joint_);
   const double duration = estimate_duration(target_position, request->speed);
-  commanded_position_percent_ = request->position;
+  commanded_closure_percent_ = request->position;
   commanded_speed_percent_ = request->speed;
   commanded_current_limit_ma_ = request->max_current_ma;
+  contacted_finger_links_.clear();
+  if (!effort_enabled_) {
+    effort_enabled_ = true;
+    effort_ramp_start_ = std::chrono::steady_clock::now();
+  }
   if (duration <= 0.0) {
     motions_.erase(command_joint_);
   } else {
@@ -435,8 +567,7 @@ void JointStateSimulator::on_set_closure(
       "accepted; hardware position " + std::to_string(request->position) +
       "% maps to " + command_joint_ + " " + std::to_string(target_position) +
       " rad within its calibrated URDF limits; current ceiling " +
-      std::to_string(request->max_current_ma) +
-      " mA recorded, but current effects are not simulated";
+      std::to_string(request->max_current_ma) + " mA effort ceiling recorded";
   RCLCPP_INFO(
       get_logger(),
       "Accepted set_closure: hardware %.2f%% -> %s %.4f rad at %.2f%% speed, "
@@ -540,11 +671,45 @@ void JointStateSimulator::publish_state() {
 
   if (command_publisher_) {
     std_msgs::msg::Float64MultiArray command;
-    command.data.reserve(joint_order_.size());
-    for (const auto& name : joint_order_) {
-      command.data.push_back(joint_states.at(name).first);
+    command.data.reserve(effort_joint_order_.size());
+    const double current_scale =
+        static_cast<double>(commanded_current_limit_ma_) / 400.0;
+    const double ramp_elapsed =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                      effort_ramp_start_)
+            .count();
+    const double effort_ramp =
+        effort_enabled_
+            ? std::clamp(ramp_elapsed / effort_ramp_duration_, 0.0, 1.0)
+            : 0.0;
+    const double effort_limit =
+        max_finger_effort_ * current_scale * effort_ramp;
+    for (const auto& name : effort_joint_order_) {
+      const auto measured = measured_positions_.find(name);
+      if (measured == measured_positions_.end()) {
+        command.data.push_back(0.0);
+        continue;
+      }
+      const auto measured_velocity = measured_velocities_.find(name);
+      const double velocity = measured_velocity == measured_velocities_.end()
+                                  ? 0.0
+                                  : measured_velocity->second;
+      const double error = joint_states.at(name).first - measured->second;
+      const double effort =
+          std::clamp(finger_stiffness_ * error - finger_damping_ * velocity,
+                     -effort_limit, effort_limit);
+      command.data.push_back(effort);
     }
     command_publisher_->publish(command);
+  }
+
+  if (position_command_publisher_) {
+    std_msgs::msg::Float64MultiArray command;
+    command.data.reserve(position_joint_order_.size());
+    for (const auto& name : position_joint_order_) {
+      command.data.push_back(joint_states.at(name).first);
+    }
+    position_command_publisher_->publish(command);
   }
 }
 

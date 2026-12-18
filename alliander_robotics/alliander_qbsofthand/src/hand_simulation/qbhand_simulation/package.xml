@@ -10,8 +10,8 @@ SPDX-License-Identifier: Apache-2.0
   <name>qbhand_simulation</name>
   <version>0.1.0</version>
   <description>Kinematic joint-state simulator for the qbrobotics qbhand description.</description>
-  <maintainer email="research@example.invalid">WoR research team</maintainer>
-  <license>BSD-3-Clause</license>
+  <maintainer email="robotwor@outlook.com"> HAN - WOR Project 26/27 </maintainer>
+  <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>rclcpp</depend>
@@ -19,6 +19,7 @@ SPDX-License-Identifier: Apache-2.0
   <depend>std_msgs</depend>
   <depend>std_srvs</depend>
   <depend>qbhand_interfaces</depend>
+  <depend>ros_gz_interfaces</depend>
   <depend>urdf</depend>
 
   <test_depend>ament_cmake_gtest</test_depend>

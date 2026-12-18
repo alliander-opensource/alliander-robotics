@@ -5,7 +5,7 @@
 from alliander_utilities.config_objects import QBSoftHand
 from alliander_utilities.launch_argument import LaunchArgument
 from alliander_utilities.launch_utils import static_tf_node
-from alliander_utilities.register import Register
+from alliander_utilities.register import Register, RegisteredLaunchDescription
 from alliander_utilities.ros_utils import get_file_path, get_robot_description
 from launch import LaunchContext, LaunchDescription
 from launch.actions import OpaqueFunction
@@ -15,7 +15,7 @@ platform_arg = LaunchArgument("platform_config", "")
 
 
 def launch_setup(context: LaunchContext) -> list:
-    """Launch the hand description and server using its USB serial config.
+    """Launch the hand description, controllers, and server.
 
     Args:
         context (LaunchContext): The launch context.
@@ -30,9 +30,20 @@ def launch_setup(context: LaunchContext) -> list:
         hand_config = QBSoftHand("qbsofthand", simulation=True)
 
     xacro_path = get_file_path("qbhand_description", ["urdf"], "qbhand.urdf.xacro")
+    # In simulation (use_sim=true), qbhand.urdf.xacro enables gz_ros2_control,
+    # simplified phalanx collisions with /<namespace>/contacts sensors, and
+    # disables URDF mimic/self_collide so Gazebo controllers can drive joints.
+    # When standalone (no parent link), parent="world" fixes root_link in Gazebo.
     robot_description = get_robot_description(
-        xacro_path, {"namespace": hand_config.namespace}
+        xacro_path,
+        {
+            "namespace": hand_config.namespace,
+            "use_sim": str(hand_config.simulation).lower(),
+            "parent": "" if hand_config.parent.link else "world",
+        },
     )
+    # frame_prefix namespaces TF links while keeping internal URDF joint names
+    # (qbhand_*) aligned with qbhand_controllers.yaml and qbhand.urdf.
     state_publisher = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
@@ -53,20 +64,15 @@ def launch_setup(context: LaunchContext) -> list:
         orientation=hand_config.orientation,
     )
 
-    hand_server = Node(
-        package="hld_server",
-        executable="hld_server",
-        namespace=hand_config.namespace,
-        parameters=[
-            {
-                "simulation": hand_config.simulation,
-            }
-        ],
+    controllers = RegisteredLaunchDescription(
+        get_file_path("alliander_qbsofthand", ["launch"], "controllers.launch.py"),
+        launch_arguments={"platform_config": hand_config.to_str()},
     )
+
     return [
         Register.on_start(state_publisher, context),
         Register.on_start(static_tf, context),
-        Register.on_start(hand_server, context),
+        Register.group(controllers, context),
     ]
 
 

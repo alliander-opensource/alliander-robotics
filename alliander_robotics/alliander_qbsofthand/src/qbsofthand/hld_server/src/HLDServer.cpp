@@ -4,13 +4,41 @@
 
 #include "HLDServer.hpp"
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <functional>
+#include <stdexcept>
 
-HLDServer::HLDServer(rclcpp::Node::SharedPtr lld_node)
+HLDServer::HLDServer(rclcpp::Node::SharedPtr lld_node, bool init_soft_hand)
     : Node("hld_server"),
+      joint_position_lower_(0.0),
+      joint_position_upper_(1.0),
       lld_node_(std::move(lld_node)),
       qbsoft_hand_(nullptr) {
   this->declare_parameter<bool>("simulation", false);
+  const bool publish_joint_states =
+      this->declare_parameter<bool>("publish_joint_states", false);
+  const std::string joint_state_topic = this->declare_parameter<std::string>(
+      "joint_state_topic", "/fer_gripper/joint_states");
+  joint_position_lower_ =
+      this->declare_parameter<double>("joint_position_lower", 0.1236);
+  joint_position_upper_ =
+      this->declare_parameter<double>("joint_position_upper", 1.0);
+  if (publish_joint_states) {
+    if (!std::isfinite(joint_position_lower_) ||
+        !std::isfinite(joint_position_upper_) ||
+        joint_position_upper_ <= joint_position_lower_) {
+      throw std::invalid_argument(
+          "Hand joint position limits must be finite and increasing.");
+    }
+    joint_state_publisher_ =
+        this->create_publisher<sensor_msgs::msg::JointState>(joint_state_topic,
+                                                             10);
+    joint_state_timer_ = this->create_wall_timer(
+        std::chrono::milliseconds(100),
+        std::bind(&HLDServer::publish_joint_state, this));
+  }
   init_qbsofthand_srv_ =
       this->create_service<hld_interfaces::srv::InitQBSoftHand>(
           "init_qbsofthand",
@@ -82,6 +110,48 @@ HLDServer::HLDServer(rclcpp::Node::SharedPtr lld_node)
                  request,
              const std::shared_ptr<hld_interfaces::srv::IsHolding::Response>&
                  response) { is_holding_callback(request, response); });
+
+  if (!init_soft_hand) {
+    RCLCPP_INFO(this->get_logger(),
+                "Initialization of qbSoftHand skipped as per command line "
+                "argument.");
+  } else {
+    RCLCPP_INFO(this->get_logger(),
+                "Initializing qbSoftHand as per command line argument.");
+    auto request =
+        std::make_shared<hld_interfaces::srv::InitQBSoftHand::Request>();
+    request->device_name = "/dev/ttyACM0";  // Default device name
+    request->baud_rate = 115200;            // Default baud rate
+    auto response =
+        std::make_shared<hld_interfaces::srv::InitQBSoftHand::Response>();
+    init_qbsofthand_callback(request, response);
+    if (!response->success) {
+      throw std::runtime_error("Failed to initialize qbSoftHand: " +
+                               response->message);
+    }
+  }
+}
+
+void HLDServer::publish_joint_state() {
+  if (!joint_state_publisher_ || !qbsoft_hand_) {
+    return;
+  }
+
+  try {
+    const double measured_percent =
+        std::clamp(qbsoft_hand_->get_position(), 0.0, 100.0);
+    sensor_msgs::msg::JointState message;
+    message.header.stamp = this->now();
+    message.name = {"qbhand_synergy_joint"};
+    message.position = {joint_position_lower_ +
+                        (measured_percent / 100.0) *
+                            (joint_position_upper_ - joint_position_lower_)};
+    joint_state_publisher_->publish(message);
+  } catch (const std::exception& e) {
+    RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                         "Could not publish measured hand joint state: %s",
+                         e.what());
+  }
 }
 
 void HLDServer::init_qbsofthand_callback(
@@ -114,6 +184,9 @@ void HLDServer::init_qbsofthand_callback(
           request->device_name, request->baud_rate, state_callback);
     }
 
+    qbsoft_hand_->set_queueing(false);  // Disable queueing by default
+    state_machine_.update_state(HandState::INITIALIZING);
+
     // Test sequence
     qbsoft_hand_->set_closure(0.0, 12.5, 62.5);
     qbsoft_hand_->wait_for_target_reached(0.5, 10.0);
@@ -137,6 +210,33 @@ void HLDServer::init_qbsofthand_callback(
     response->message = "Initialization failed. " + std::string(e.what());
     RCLCPP_ERROR(this->get_logger(), "%s",
                  response->success ? "true" : "false");
+  }
+}
+
+void HLDServer::is_holding_callback(
+    const std::shared_ptr<hld_interfaces::srv::IsHolding::Request>&,
+    const std::shared_ptr<hld_interfaces::srv::IsHolding::Response>& response)
+    const {
+  if (!state_machine_.validate_event(Event::IS_HOLDING)) {
+    response->success = false;
+    response->message = "Event not possible in current state";
+    RCLCPP_ERROR(this->get_logger(), "Event not possible in current state");
+    return;
+  }
+  try {
+    bool is_holding = qbsoft_hand_->is_holding_something();
+    response->success = true;
+    response->is_holding = is_holding;
+    response->message = "Holding status retrieved successfully.";
+    RCLCPP_INFO(this->get_logger(),
+                "Is holding request processed successfully.");
+  } catch (const std::exception& e) {
+    response->success = false;
+    response->is_holding = false;
+    response->message =
+        "Failed to retrieve holding status." + std::string(e.what());
+    RCLCPP_ERROR(this->get_logger(), "%s",
+                 response->is_holding ? "true" : "false");
   }
 }
 
@@ -331,32 +431,5 @@ void HLDServer::emergency_stop_callback(
         "Failed to execute emergency stop." + std::string(e.what());
     RCLCPP_ERROR(this->get_logger(), "%s",
                  response->success ? "true" : "false");
-  }
-}
-
-void HLDServer::is_holding_callback(
-    const std::shared_ptr<hld_interfaces::srv::IsHolding::Request>&,
-    const std::shared_ptr<hld_interfaces::srv::IsHolding::Response>& response)
-    const {
-  if (!state_machine_.validate_event(Event::IS_HOLDING)) {
-    response->success = false;
-    response->message = "Event not possible in current state";
-    RCLCPP_ERROR(this->get_logger(), "Event not possible in current state");
-    return;
-  }
-  try {
-    bool is_holding = qbsoft_hand_->is_holding_something();
-    response->success = true;
-    response->is_holding = is_holding;
-    response->message = "Holding status retrieved successfully.";
-    RCLCPP_INFO(this->get_logger(),
-                "Is holding request processed successfully.");
-  } catch (const std::exception& e) {
-    response->success = false;
-    response->is_holding = false;
-    response->message =
-        "Failed to retrieve holding status." + std::string(e.what());
-    RCLCPP_ERROR(this->get_logger(), "%s",
-                 response->is_holding ? "true" : "false");
   }
 }

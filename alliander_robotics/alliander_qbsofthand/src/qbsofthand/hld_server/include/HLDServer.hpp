@@ -6,6 +6,7 @@
 #define HLD_SERVER__HLD_SERVER_HPP_
 
 #include <memory>
+#include <string>
 
 #include "HandStateMachine.hpp"
 #include "hld_interfaces/hld_interfaces.hpp"
@@ -13,6 +14,7 @@
 #include "lld/LLDQBSoftHandSerial.hpp"
 #include "lld/LLDQBSoftHandSimulation.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include "sensor_msgs/msg/joint_state.hpp"
 
 /**
  * @brief ROS 2 high-level server that exposes qb SoftHand control services.
@@ -29,9 +31,13 @@ class HLDServer : public rclcpp::Node {
    * This constructor initializes the ROS2 node with the name "hld_server" and
    * sets up the necessary services for handling hand control commands.
    * @param lld_node Optional parent node used to construct the simulation
-   * backend.
+   * @param init_soft_hand Flag indicating whether to initialize the qb SoftHand
+   * by default or not. If false, the qb SoftHand will be initialized during
+   * server startup; if true, the qbsofthand will be initialized via the
+   * service.
    */
-  explicit HLDServer(rclcpp::Node::SharedPtr lld_node = nullptr);
+  explicit HLDServer(rclcpp::Node::SharedPtr lld_node = nullptr,
+                     bool init_soft_hand = true);
 
   /**
    * @brief Destroys the HLDServer object and cleans up resources.
@@ -70,6 +76,16 @@ class HLDServer : public rclcpp::Node {
           request,
       const std::shared_ptr<hld_interfaces::srv::InitQBSoftHand::Response>&
           response);
+
+  /**
+   * @brief Checks if the qbSoftHand is currently holding an object based on
+   * 'isHolding'
+   * @param response shared pointer to the response.
+   */
+  void is_holding_callback(
+      const std::shared_ptr<hld_interfaces::srv::IsHolding::Request>&,
+      const std::shared_ptr<hld_interfaces::srv::IsHolding::Response>& response)
+      const;
 
   /**
    * @brief Set the closure parameter of the qbSoftHand based on 'setClosure'
@@ -157,15 +173,8 @@ class HLDServer : public rclcpp::Node {
       const std::shared_ptr<hld_interfaces::srv::EmergencyStop::Response>&
           response);
 
-  /**
-   * @brief Checks if the qbSoftHand is currently holding an object based on
-   * 'isHolding'.
-   * @param response Response containing whether an object is being held.
-   */
-  void is_holding_callback(
-      const std::shared_ptr<hld_interfaces::srv::IsHolding::Request>&,
-      const std::shared_ptr<hld_interfaces::srv::IsHolding::Response>& response)
-      const;
+  /** @brief Publish measured hand position for the robot state publisher. */
+  void publish_joint_state();
 
  private:
   /** @brief ROS 2 service for initializing the qb SoftHand. */
@@ -191,6 +200,15 @@ class HLDServer : public rclcpp::Node {
       emergency_stop_srv_;
   /** @brief ROS 2 service for estimating whether an object is held. */
   rclcpp::Service<hld_interfaces::srv::IsHolding>::SharedPtr is_holding_srv_;
+  /** @brief ROS 2 publisher for the measured hand joint state. */
+  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr
+      joint_state_publisher_;
+  /** @brief Timer for periodically publishing the measured hand joint state. */
+  rclcpp::TimerBase::SharedPtr joint_state_timer_;
+  /** @brief Lower limit of the hand joint position range. */
+  double joint_position_lower_;
+  /** @brief Upper limit of the hand joint position range. */
+  double joint_position_upper_;
 
   /** @brief Optional parent node used by the simulation low-level backend. */
   rclcpp::Node::SharedPtr lld_node_;

@@ -15,6 +15,7 @@ find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
 find_package(qbhand_interfaces REQUIRED)
+find_package(ros_gz_interfaces REQUIRED)
 find_package(urdf REQUIRED)
 
 add_executable(qbhand_joint_state_simulator
@@ -29,6 +30,7 @@ ament_target_dependencies(qbhand_joint_state_simulator
   std_msgs
   std_srvs
   qbhand_interfaces
+  ros_gz_interfaces
   urdf
 )
 
@@ -56,6 +58,7 @@ if(BUILD_TESTING)
     std_msgs
     std_srvs
     qbhand_interfaces
+    ros_gz_interfaces
     urdf
   )
   target_link_libraries(test_joint_state_simulator Threads::Threads)

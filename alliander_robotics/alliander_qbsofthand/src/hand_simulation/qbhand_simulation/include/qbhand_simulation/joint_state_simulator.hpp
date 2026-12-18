@@ -9,6 +9,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,6 +17,7 @@
 #include "qbhand_interfaces/srv/get_statistics.hpp"
 #include "qbhand_interfaces/srv/set_closure.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include "ros_gz_interfaces/msg/contacts.hpp"
 #include "sensor_msgs/msg/joint_state.hpp"
 #include "std_msgs/msg/float64_multi_array.hpp"
 #include "std_srvs/srv/empty.hpp"
@@ -192,6 +194,17 @@ class JointStateSimulator final : public rclcpp::Node {
                std::shared_ptr<std_srvs::srv::Empty::Response> response);
 
   /**
+   * @brief Tracks measured hand positions and velocities from ros2_control.
+   * @param message Joint state message published by ros2_control.
+   */
+  void on_joint_states(const sensor_msgs::msg::JointState::SharedPtr message);
+
+  /** @brief Handles contact information from Gazebo.
+   * @param message Contact message from Gazebo.
+   */
+  void on_contacts(const ros_gz_interfaces::msg::Contacts::SharedPtr message);
+
+  /**
    * @brief Evaluates a joint's position and velocity, including mimic joints.
    * @param name Movable URDF joint name.
    * @param root_positions Current positions of independent joints in radians.
@@ -213,55 +226,83 @@ class JointStateSimulator final : public rclcpp::Node {
    */
   void publish_state();
 
-  /** @brief Name of the independent URDF joint controlled by closure commands.
-   */
+  /** @brief Name of the independent synergy command joint. */
   std::string command_joint_;
-  /** @brief Nominal duration of a full closure stroke at 100 percent speed. */
+  /** @brief Full-stroke duration at 100% speed in seconds. */
   double full_stroke_duration_{1.1};
-  /** @brief Maximum permitted motor current configured for the simulator. */
+  /** @brief Proportional PD gain in Nm/rad. */
+  double finger_stiffness_{0.3};
+  /** @brief Derivative PD gain in Nm*s/rad. */
+  double finger_damping_{0.0005};
+  /** @brief Maximum per-joint effort magnitude in Nm. */
+  double max_finger_effort_{0.25};
+  /** @brief Startup effort ramp duration in seconds. */
+  double effort_ramp_duration_{1.0};
+  /** @brief Whether effort commands are active. */
+  bool effort_enabled_{true};
+  /** @brief Timestamp when the effort ramp started. */
+  std::chrono::steady_clock::time_point effort_ramp_start_{};
+  /** @brief Configured maximum motor current in mA. */
   int64_t current_limit_ma_{0};
-  /** @brief Hardware closure percentages used for position calibration. */
+  /** @brief Calibration input points in [0, 100] percent. */
   std::vector<double> hardware_position_percent_points_;
-  /** @brief Control-joint positions corresponding to hardware calibration
-   * points. */
+  /** @brief Calibration output points in radians. */
   std::vector<double> synergy_position_radians_points_;
-  /** @brief Last accepted hardware closure command, in percent. */
-  double commanded_position_percent_{0.0};
-  /** @brief Last accepted closure speed command, in percent. */
+  /** @brief Last accepted closure command in percent. */
+  double commanded_closure_percent_{0.0};
+  /** @brief Last accepted speed command in percent. */
   double commanded_speed_percent_{0.0};
-  /** @brief Last accepted motor-current ceiling, in milliamperes. */
+  /** @brief Active current ceiling in mA. */
   uint32_t commanded_current_limit_ma_{0};
-  /** @brief Movable-joint metadata indexed by URDF joint name. */
+  /** @brief Movable URDF joints keyed by name. */
   std::map<std::string, JointInfo> joints_;
-  /** @brief Publish order for movable URDF joints. */
+  /** @brief Sorted list of all movable joint names. */
   std::vector<std::string> joint_order_;
-  /** @brief Independent joint states used as roots for mimic calculations. */
+  /** @brief Sorted effort-controlled joint names. */
+  std::vector<std::string> effort_joint_order_;
+  /** @brief Sorted position-controlled joint names. */
+  std::vector<std::string> position_joint_order_;
+  /** @brief Independent joints and their URDF limits. */
   std::map<std::string, std::pair<double, double>> roots_;
-  /** @brief Independent root joints with finite, effective movable limits. */
+  /** @brief Independent joints with mimic-constrained limits. */
   std::map<std::string, std::pair<double, double>> feasible_roots_;
-  /** @brief Cached mappings from each joint to its independent root joint. */
+  /** @brief Cached affine mappings from root joints. */
   std::map<std::string, Affine> affine_cache_;
-  /** @brief Latest positions of independent root joints, in radians. */
+  /** @brief Current target positions of root joints in radians. */
   std::map<std::string, double> positions_;
-  /** @brief Active interpolated motions indexed by root joint name. */
+  /** @brief Latest measured joint positions in radians. */
+  std::map<std::string, double> measured_positions_;
+  /** @brief Latest measured joint velocities in rad/s. */
+  std::map<std::string, double> measured_velocities_;
+  /** @brief Distinct finger links in contact during the active close. */
+  std::set<std::string> contacted_finger_links_;
+  /** @brief Active root-joint trajectories keyed by name. */
   std::map<std::string, Motion> motions_;
-  /** @brief Joint names currently being visited while resolving mimic chains.
-   */
+  /** @brief Cycle-detection set used during mimic resolution. */
   std::map<std::string, bool> visiting_;
-  /** @brief Publisher for the simulated joint-state topic. */
+  /** @brief Joint state publisher. */
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr publisher_;
-  /** @brief Optional publisher for the simulator command topic. */
+  /** @brief Effort controller command publisher. */
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr
       command_publisher_;
-  /** @brief ROS 2 service that accepts closure commands. */
+  /** @brief Position controller command publisher. */
+  rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr
+      position_command_publisher_;
+  /** @brief Measured joint state subscriber. */
+  rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr
+      joint_state_subscription_;
+  /** @brief Gazebo contacts reported by QBHand collision sensors. */
+  rclcpp::Subscription<ros_gz_interfaces::msg::Contacts>::SharedPtr
+      contact_subscription_;
+  /** @brief Closure command service server. */
   rclcpp::Service<qbhand_interfaces::srv::SetClosure>::SharedPtr
       set_closure_service_;
-  /** @brief ROS 2 service that reports simulator statistics. */
+  /** @brief Hand statistics service server. */
   rclcpp::Service<qbhand_interfaces::srv::GetStatistics>::SharedPtr
       get_statistics_service_;
-  /** @brief ROS 2 service that stops active motions. */
+  /** @brief Motion stop service server. */
   rclcpp::Service<std_srvs::srv::Empty>::SharedPtr stop_service_;
-  /** @brief Timer that periodically advances motions and publishes state. */
+  /** @brief Periodic state and command update timer. */
   rclcpp::TimerBase::SharedPtr timer_;
 };
 

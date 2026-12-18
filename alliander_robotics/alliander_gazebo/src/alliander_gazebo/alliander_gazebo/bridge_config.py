@@ -12,6 +12,7 @@ from alliander_utilities.config_objects import (
     Camera,
     Lidar,
     Platform,
+    QBSoftHand,
     ThermalCamera,
     Vehicle,
 )
@@ -185,6 +186,22 @@ class BridgeConfig:
             }
         )
 
+    def bridge_qbsofthand(self, ns: str) -> None:
+        """Bridge the qb SoftHand contact topic.
+
+        Args:
+            ns (str): The namespace.
+        """
+        self.config.append(
+            {
+                "ros_topic_name": f"/{ns}/contacts",
+                "gz_topic_name": f"/{ns}/contacts",
+                "ros_type_name": "ros_gz_interfaces/msg/Contacts",
+                "gz_type_name": "gz.msgs.Contacts",
+                "direction": "GZ_TO_ROS",
+            }
+        )
+
     def create_bridge_config(self, platforms: list[T]) -> None:
         """Create the bridge configuration for the given platforms.
 
@@ -217,6 +234,8 @@ class BridgeConfig:
                 self.bridge_gps(ns)
             if isinstance(platform, IMU):
                 self.bridge_imu(ns)
+            if isinstance(platform, QBSoftHand):
+                self.bridge_qbsofthand(ns)
 
         with open(self.config_file, "w", encoding="utf-8") as outfile:
             yaml.dump(self.config, outfile, sort_keys=False)

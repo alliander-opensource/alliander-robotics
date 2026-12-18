@@ -17,6 +17,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(hld_interfaces REQUIRED)
 find_package(qbhand_interfaces REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(Boost REQUIRED)
 
 set(LLD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../lld)
@@ -83,7 +84,8 @@ target_include_directories(hld_server_core PUBLIC
         ${HLD_CLIENT_DIR}/include
         ../include)
 
-ament_target_dependencies(hld_server_core rclcpp hld_interfaces qbhand_interfaces)
+ament_target_dependencies(hld_server_core
+        rclcpp hld_interfaces qbhand_interfaces sensor_msgs)
 target_link_libraries(hld_server_core lld_serial lld_ethernet lld_simulation)
 
 add_executable(hld_server src/main.cpp)

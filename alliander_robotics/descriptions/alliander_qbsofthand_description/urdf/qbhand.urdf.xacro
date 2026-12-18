@@ -11,15 +11,36 @@ SPDX-License-Identifier: Apache-2.0
 <robot name="qbhand" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
   <xacro:include filename="$(find qbhand_description)/urdf/qbhand.utils.xacro"/>
-	<xacro:arg name="namespace" default="qbhand"/>
+  <xacro:include filename="$(find qbhand_description)/urdf/qbhand.ros2_control.xacro"/>
+  <xacro:arg name="namespace" default="qbsofthand"/>
+  <xacro:arg name="use_sim" default="false"/>
+  <xacro:arg name="parent" default="world"/>
 
-	<link name="root_link"/>
-	<xacro:build_hand_from_yaml configuration="qbhand_right" namespace="$(arg namespace)" parent="root" synergy_lower_override="0.0">
-		<origin xyz="0 0 0" rpy="0 0 0"/>
-	</xacro:build_hand_from_yaml>
+  <xacro:property name="use_sim_bool" value="$(arg use_sim)"/>
 
-	<gazebo>
-		<plugin name="qb_hand_gazebo_plugin" filename="libqb_hand_gazebo_plugin.so"/>
-	</gazebo>
+  <xacro:if value="${'$(arg parent)' == 'world'}">
+    <link name="world" />
+    <joint name="world_to_root_joint" type="fixed">
+      <parent link="world" />
+      <child link="root_link" />
+    </joint>
+  </xacro:if>
+
+  <link name="root_link"/>
+  <xacro:build_hand_from_yaml
+      configuration="qbhand_right"
+      namespace="qbhand"
+      parent="root"
+      use_mimic="${not use_sim_bool}"
+      self_collide="${not use_sim_bool}"
+      simplify_collision="${use_sim_bool}"
+      contact_topic="/$(arg namespace)/contacts"
+      synergy_lower_override="0.0">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:build_hand_from_yaml>
+
+  <xacro:if value="${use_sim_bool}">
+    <xacro:qbhand_ros2_control namespace="$(arg namespace)" hand_prefix="qbhand"/>
+  </xacro:if>
 
 </robot>

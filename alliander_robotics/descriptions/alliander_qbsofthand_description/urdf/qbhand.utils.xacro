@@ -46,7 +46,41 @@ SPDX-License-Identifier: Apache-2.0
     </gazebo>
   </xacro:macro>
 
-  <xacro:macro name="build_link" params="name **inertia material:=^|'default' mesh:=^|'' mesh_collision:=^|'' self_collide:=^|true">
+  <!-- Box proxies for the finger collision meshes in Gazebo. These match the
+       collision STL bounds but avoid the many triangle contacts from the mesh. -->
+  <xacro:macro name="build_collision_geometry" params="mesh_name simplify:=false">
+    <xacro:if value="${simplify}">
+      <xacro:if value="${mesh_name == 'ph_knuckle_collision'}">
+        <origin xyz="0.00450 0 -0.00058" rpy="0 0 0"/>
+        <geometry><box size="0.02650 0.01350 0.02463"/></geometry>
+      </xacro:if>
+      <xacro:if value="${mesh_name == 'ph_thumb_r_collision'}">
+        <origin xyz="0.01363 -0.00417 0.00043" rpy="0 0 0"/>
+        <geometry><box size="0.03925 0.01936 0.02194"/></geometry>
+      </xacro:if>
+      <xacro:if value="${mesh_name == 'ph_thumb_l_collision'}">
+        <origin xyz="0.01363 0.00417 0.00043" rpy="0 0 0"/>
+        <geometry><box size="0.03925 0.01936 0.02194"/></geometry>
+      </xacro:if>
+      <xacro:if value="${mesh_name == 'ph_medium_collision'}">
+        <origin xyz="0.00863 -0.00035 0" rpy="0 0 0"/>
+        <geometry><box size="0.03344 0.01819 0.01350"/></geometry>
+      </xacro:if>
+      <xacro:if value="${mesh_name == 'ph_short_collision'}">
+        <origin xyz="0.00521 -0.00035 0" rpy="0 0 0"/>
+        <geometry><box size="0.02508 0.01819 0.01350"/></geometry>
+      </xacro:if>
+      <xacro:if value="${mesh_name == 'ph_distal_collision'}">
+        <origin xyz="0.00952 -0.00088 0" rpy="0 0 0"/>
+        <geometry><box size="0.03265 0.01923 0.01350"/></geometry>
+      </xacro:if>
+    </xacro:if>
+    <xacro:unless value="${simplify and mesh_name in ('ph_knuckle_collision', 'ph_thumb_r_collision', 'ph_thumb_l_collision', 'ph_medium_collision', 'ph_short_collision', 'ph_distal_collision')}">
+      <xacro:build_geometry mesh_name="${mesh_name}"/>
+    </xacro:unless>
+  </xacro:macro>
+
+  <xacro:macro name="build_link" params="name **inertia material:=^|'default' mesh:=^|'' mesh_collision:=^|'' self_collide:=^|true simplify_collision:=^|false contact_topic:=^|'/qbhand/contacts'">
     <link name="${name}_link">
       <inertial>
         <xacro:insert_block name="inertia"/>
@@ -58,14 +92,25 @@ SPDX-License-Identifier: Apache-2.0
         </visual>
       </xacro:if>
       <xacro:if value="${mesh_collision != ''}">
-        <collision>
-          <xacro:build_geometry mesh_name="${mesh_collision}"/>
+        <collision name="collision">
+          <xacro:build_collision_geometry mesh_name="${mesh_collision}" simplify="${simplify_collision}"/>
         </collision>
       </xacro:if>
     </link>
 
     <gazebo reference="${name}_link">
       <self_collide>${self_collide}</self_collide>
+      <xacro:if value="${simplify_collision and mesh_collision in ('ph_knuckle_collision', 'ph_thumb_r_collision', 'ph_thumb_l_collision', 'ph_medium_collision', 'ph_short_collision', 'ph_distal_collision')}">
+        <sensor name="${name}_contact_sensor" type="contact">
+          <always_on>true</always_on>
+          <update_rate>200</update_rate>
+          <contact>
+            <collision>collision</collision>
+            <topic>${contact_topic}</topic>
+          </contact>
+        </sensor>
+      </xacro:if>
+      <!-- TODO: add other Gazebo Link properties (http://sdformat.org/spec?elem=link) -->
       <!--      <collision>-->
       <!--        <surface>-->
       <!--          <contact>-->
@@ -110,7 +155,7 @@ SPDX-License-Identifier: Apache-2.0
     </xacro:build_phalanx_joint>
   </xacro:macro>
 
-  <xacro:macro name="build_phalanx" params="finger:=^ phalanx:=^ namespace:=^ parent:=^ axis *origin *dynamics *limits *origin_virtual *inertia material:=^ mesh:=^ mesh_collision:=^ use_mimic:=^ mimic_joint:=^ mimic_reduction:=^|1.0 self_collide:=^|true">
+  <xacro:macro name="build_phalanx" params="finger:=^ phalanx:=^ namespace:=^ parent:=^ axis *origin *dynamics *limits *origin_virtual *inertia material:=^ mesh:=^ mesh_collision:=^ use_mimic:=^ mimic_joint:=^ mimic_reduction:=^|1.0 self_collide:=^|true simplify_collision:=^|false">
     <!-- the following macros automatically retrieve params from these ones (i.e. all the macros use the same names) -->
     <xacro:if value="${phalanx != 'knuckle'}">
       <xacro:property name="child_suffix" value="virtual_"/>
@@ -127,17 +172,17 @@ SPDX-License-Identifier: Apache-2.0
         <xacro:insert_block name="limits"/>
       </xacro:build_phalanx_pure_rolling_mechanism>
     </xacro:if>
-    <xacro:build_link name="${namespace}_${finger}_${phalanx}" material="${material}" self_collide="${self_collide}">
+    <xacro:build_link name="${namespace}_${finger}_${phalanx}" material="${material}" self_collide="${self_collide}" simplify_collision="${simplify_collision}">
       <xacro:insert_block name="inertia"/>
     </xacro:build_link>
   </xacro:macro>
 
-  <xacro:macro name="build_phalanx_from_yaml" params="yaml_file:=^ configuration:=^ finger:=^ phalanx namespace:=^ parent self_collide:=^|true">
+  <xacro:macro name="build_phalanx_from_yaml" params="yaml_file:=^ configuration:=^ finger:=^ phalanx namespace:=^ parent self_collide:=^|true simplify_collision:=^|false">
     <xacro:build_phalanx axis="${yaml_file[configuration][finger][phalanx]['axis']}"
                          material="${phalanx}"
                          mesh="${yaml_file[configuration][finger][phalanx]['mesh']}"
                          mesh_collision="${yaml_file[configuration][finger][phalanx]['mesh_collision']}"
-                         self_collide="${self_collide}"
+                         self_collide="${self_collide}" simplify_collision="${simplify_collision}"
                          mimic_reduction="${yaml_file[configuration][finger][phalanx]['mimic_reduction']}">
       <origin xyz="${yaml_file[configuration][finger][phalanx]['position']}"
               rpy="${yaml_file[configuration][finger][phalanx]['orientation']}"/>
@@ -169,17 +214,17 @@ SPDX-License-Identifier: Apache-2.0
     </xacro:build_phalanx>
   </xacro:macro>
 
-  <xacro:macro name="build_two_phalanx_finger_from_yaml" params="yaml_file:=^ configuration:=^ finger namespace:=^ parent self_collide:=^|true">
-    <xacro:build_phalanx_from_yaml phalanx="knuckle" parent="${parent}" self_collide="${self_collide}"/>
-    <xacro:build_phalanx_from_yaml phalanx="proximal" parent="${namespace}_${finger}_knuckle" self_collide="${self_collide}"/>
-    <xacro:build_phalanx_from_yaml phalanx="distal" parent="${namespace}_${finger}_proximal" self_collide="${self_collide}"/>
+  <xacro:macro name="build_two_phalanx_finger_from_yaml" params="yaml_file:=^ configuration:=^ finger namespace:=^ parent self_collide:=^|true simplify_collision:=^|false">
+    <xacro:build_phalanx_from_yaml phalanx="knuckle" parent="${parent}" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
+    <xacro:build_phalanx_from_yaml phalanx="proximal" parent="${namespace}_${finger}_knuckle" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
+    <xacro:build_phalanx_from_yaml phalanx="distal" parent="${namespace}_${finger}_proximal" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
   </xacro:macro>
 
-  <xacro:macro name="build_three_phalanx_finger_from_yaml" params="yaml_file:=^ configuration:=^ finger namespace:=^ parent self_collide:=^|true">
-    <xacro:build_phalanx_from_yaml phalanx="knuckle" parent="${parent}" self_collide="${self_collide}"/>
-    <xacro:build_phalanx_from_yaml phalanx="proximal" parent="${namespace}_${finger}_knuckle" self_collide="${self_collide}"/>
-    <xacro:build_phalanx_from_yaml phalanx="middle" parent="${namespace}_${finger}_proximal" self_collide="${self_collide}"/>
-    <xacro:build_phalanx_from_yaml phalanx="distal" parent="${namespace}_${finger}_middle" self_collide="${self_collide}"/>
+  <xacro:macro name="build_three_phalanx_finger_from_yaml" params="yaml_file:=^ configuration:=^ finger namespace:=^ parent self_collide:=^|true simplify_collision:=^|false">
+    <xacro:build_phalanx_from_yaml phalanx="knuckle" parent="${parent}" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
+    <xacro:build_phalanx_from_yaml phalanx="proximal" parent="${namespace}_${finger}_knuckle" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
+    <xacro:build_phalanx_from_yaml phalanx="middle" parent="${namespace}_${finger}_proximal" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
+    <xacro:build_phalanx_from_yaml phalanx="distal" parent="${namespace}_${finger}_middle" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
   </xacro:macro>
 
   <xacro:macro name="build_fixed_structure" params="name:=^ *origin parent:=^ parent_link_suffix:=^|'_link' *inertia material:=^ mesh:=^ mesh_collision:=^">
@@ -252,7 +297,7 @@ SPDX-License-Identifier: Apache-2.0
     </xacro:build_synergy_mechanism>
   </xacro:macro>
 
-  <xacro:macro name="build_hand_from_yaml" params="filename:='default' configuration:='qbhand_right' namespace parent parent_link_suffix:=^|'_link' use_mimic:=true self_collide:=true synergy_lower_override:=^|'' *origin">
+  <xacro:macro name="build_hand_from_yaml" params="filename:='default' configuration:='qbhand_right' namespace parent parent_link_suffix:=^|'_link' use_mimic:=true self_collide:=true simplify_collision:=false contact_topic:='/qbhand/contacts' synergy_lower_override:=^|'' *origin">
     <xacro:property name="mimic_joint" value="${namespace}_synergy"/>
     <xacro:property name="yaml_filename" value="$(find qbhand_description)/config/${filename}.yaml"/>
     <xacro:property name="yaml_file" value="${xacro.load_yaml(yaml_filename)}"/>
@@ -267,14 +312,14 @@ SPDX-License-Identifier: Apache-2.0
       <xacro:build_fixed_structure_from_yaml name="palm" parent="${namespace}_base"/>
     </xacro:if>
     <xacro:build_synergy_mechanism_from_yaml synergy_type="synergy" parent="${namespace}_palm" lower_override="${synergy_lower_override}"/>
-    <xacro:build_two_phalanx_finger_from_yaml finger="thumb" parent="${namespace}_palm" self_collide="${self_collide}"/>
-    <xacro:build_three_phalanx_finger_from_yaml finger="index" parent="${namespace}_palm" self_collide="${self_collide}"/>
-    <xacro:build_three_phalanx_finger_from_yaml finger="middle" parent="${namespace}_palm" self_collide="${self_collide}"/>
-    <xacro:build_three_phalanx_finger_from_yaml finger="ring" parent="${namespace}_palm" self_collide="${self_collide}"/>
-    <xacro:build_three_phalanx_finger_from_yaml finger="little" parent="${namespace}_palm" self_collide="${self_collide}"/>
+    <xacro:build_two_phalanx_finger_from_yaml finger="thumb" parent="${namespace}_palm" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
+    <xacro:build_three_phalanx_finger_from_yaml finger="index" parent="${namespace}_palm" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
+    <xacro:build_three_phalanx_finger_from_yaml finger="middle" parent="${namespace}_palm" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
+    <xacro:build_three_phalanx_finger_from_yaml finger="ring" parent="${namespace}_palm" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
+    <xacro:build_three_phalanx_finger_from_yaml finger="little" parent="${namespace}_palm" self_collide="${self_collide}" simplify_collision="${simplify_collision}"/>
 
     <joint name="${namespace}_end_effector_fixed_joint" type="fixed">
-      <origin xyz="-0.03 0.060 0.142" rpy="-1.57 0 0"/>
+      <origin xyz="-0.03 -0.090 0.142" rpy="-1.57 0 0"/>
       <parent link="${namespace}_base_link"/>
       <child link="${namespace}_end_effector_link"/>
     </joint>

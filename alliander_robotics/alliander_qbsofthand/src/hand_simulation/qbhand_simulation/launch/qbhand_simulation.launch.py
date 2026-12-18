@@ -36,6 +36,11 @@ def generate_launch_description() -> LaunchDescription:
                 executable="robot_state_publisher",
                 name="robot_state_publisher",
                 parameters=[{"robot_description": robot_description}],
+                remappings=[
+                    ("joint_states", "/qbhand_simulator/joint_states"),
+                    ("/tf", "/qbhand_simulator/tf"),
+                    ("/tf_static", "/qbhand_simulator/tf_static"),
+                ],
                 output="screen",
             ),
             Node(
@@ -45,7 +50,7 @@ def generate_launch_description() -> LaunchDescription:
                 parameters=[
                     {
                         "urdf_path": str(urdf_path),
-                        "joint_states_topic": "/joint_states",
+                        "joint_states_topic": "/qbhand_simulator/joint_states",
                         "command_topic": "/gripper_controller/commands",
                         "full_stroke_duration": 1.1,
                         "initial_position_radians": 0.1236,
@@ -58,6 +63,10 @@ def generate_launch_description() -> LaunchDescription:
                 package="rviz2",
                 executable="rviz2",
                 arguments=["-d", str(rviz_config)],
+                remappings=[
+                    ("/tf", "/qbhand_simulator/tf"),
+                    ("/tf_static", "/qbhand_simulator/tf_static"),
+                ],
                 output="screen",
             ),
         ]

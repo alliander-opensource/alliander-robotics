@@ -18,15 +18,28 @@ int main(int argc, char** argv) {
 
     auto lld_node = std::make_shared<rclcpp::Node>("qbhand_lld_sim");
     lld_node->declare_parameter<bool>("simulation", false);
+    lld_node->declare_parameter<bool>("start_simulation_process", true);
     const bool simulation = lld_node->get_parameter("simulation").as_bool();
-    if (simulation) {
+    const bool start_simulation_process =
+        lld_node->get_parameter("start_simulation_process").as_bool();
+    if (simulation && start_simulation_process) {
       RCLCPP_INFO(lld_node->get_logger(), "Starting simulation...");
       if (!sim_launcher.start()) {
         throw std::runtime_error("Failed to start the simulation");
       }
+    } else if (simulation) {
+      RCLCPP_INFO(lld_node->get_logger(),
+                  "Using the externally launched hand simulation.");
     }
 
-    auto server = std::make_shared<HLDServer>(lld_node);
+    bool init_soft_hand = true;
+    if (argc > 1) {
+      if (argv[1] == std::string("--no_init")) {
+        init_soft_hand = false;
+      }
+    }
+
+    auto server = std::make_shared<HLDServer>(lld_node, init_soft_hand);
     RCLCPP_INFO(server->get_logger(), "HLD Server is running...");
 
     rclcpp::executors::MultiThreadedExecutor executor;
