@@ -22,6 +22,7 @@ import type { Service } from "../ros/ros_services";
 import type { Subscription } from "../ros/ros_subscriptions";
 import "./capability.css";
 import { generateJWT } from "./jwt";
+import type { Robot } from "./missionHelpers";
 
 const ROS_VERSION = 2;
 
@@ -120,10 +121,10 @@ const RosBridge = ({
 
 // Single connection to the ros-tool capability
 export function RosProvider({
-  device,
+  robot,
   ros,
   children,
-}: Readonly<{ device: string; ros: Ros; children: ReactNode }>) {
+}: Readonly<{ robot: Robot; ros: Ros; children: ReactNode }>) {
   const [jwtToken, setJwtToken] = useState("");
   const [jwtError, setJwtError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -132,13 +133,13 @@ export function RosProvider({
 
   // Generate JWT token on mount
   useEffect(() => {
-    generateJWT(device, "@transitive-robotics/ros-tool").then(
+    generateJWT(robot, "@transitive-robotics/ros-tool").then(
       ({ jwtToken: token, jwtError: error }) => {
         setJwtToken(token);
         setJwtError(error);
       },
     );
-  }, [device]);
+  }, [robot]);
 
   const publish = useCallback((publisher: Publisher, message: object) => {
     if (!apiRef.current?.isReady?.()) notReady();
