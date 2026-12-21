@@ -4,8 +4,10 @@
 name: build-local
 description: >
   Build images on the runner without registry credentials (fork PRs).
-  Mirrors deploy-image (components.yml, build args, registry cache), but only
-  reads the cache and only pushes to the job-local registry at localhost:5000.
+  Mirrors deploy-image (components.yml, build args, registry cache), but only reads the cache. 
+  Components that other components use as a base image are pushed to the job-local registry at localhost:5000 (so later builds can use them as BASE_IMAGE). 
+  All other components are loaded straight into the local Docker daemon. 
+  The buildx builder is pruned after every build to keep disk usage down.  
   Resulting images are tagged `<repository>:<image-tag>` in the local Docker daemon.
 inputs:
   runner:
@@ -26,11 +28,10 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - name: Check containerd image store (needed for registry cache import)
-      shell: bash
-      run: |
-        docker info -f '{{ .DriverStatus }}' | tee /dev/stderr | grep -q 'io.containerd.snapshotter' \
-          || { echo "::error::containerd image store not enabled on this runner"; exit 1; }
+    - name: Setup Docker Buildx
+      uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+      with:
+        driver-opts: network=host # reach the job-local registry at localhost:5000
     - name: Build images
       shell: bash
       env:
@@ -43,32 +44,67 @@ runs:
         set -euo pipefail
 
         if [[ "${RUNNER}" == *"-arm"* ]]; then arch=arm64; else arch=amd64; fi
-        cfg=alliander_robotics/components.yml
-        declare -A local_ref # repository -> locally built image ref
 
+        # list of all components to iterate over
+        cfg=alliander_robotics/components.yml
+
+        local_reg=localhost:5000
+        declare -A local_ref
+
+        # look for base images
+        declare -A is_base
+        while IFS= read -r b; do
+          [[ -n "$b" && "$b" != "null" ]] && is_base[$b]=1
+        done < <(yq '[.[].base_image] | unique | .[]' "$cfg")
+
+        # report disk usage during process
+        report() {
+          echo "--- disk usage: $1"
+          df -h /
+          docker system df
+          docker buildx du 2>/dev/null | tail -n 1 || true
+        }
+
+        # build <component>
         build() {
           local comp="$1" repo base dockerfile base_ref
           [[ "$comp" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Invalid component: $comp" >&2; exit 1; }
           repo=$(yq ".${comp}.repository" "$cfg")
           base=$(yq ".${comp}.base_image" "$cfg")
           dockerfile="alliander_robotics/$(yq ".${comp}.dockerfile" "$cfg")"
+          # fresh base/cuda if built, else public :latest
           base_ref="${local_ref[$base]:-${base}:latest}"
 
+          # re-usable arg
+          local -a common=(
+            --file "$dockerfile"
+            --build-arg "BASE_IMAGE=${base_ref}"
+            --build-arg "SRC_DIRECTORY=alliander_robotics"
+            --cache-from "type=registry,ref=${repo}:latest-${arch}-cache"
+            --cache-from "type=registry,ref=${base}:latest-${arch}-cache"
+          )
+
+
           echo "::group::Build ${comp} (${arch}) on ${base_ref}"
-          docker buildx build . \
-            --builder default \
-            --file "$dockerfile" \
-            --build-arg "BASE_IMAGE=${base_ref}" \
-            --build-arg "SRC_DIRECTORY=alliander_robotics" \
-            --cache-from "type=registry,ref=${repo}:latest-${arch}-cache" \
-            --cache-from "type=registry,ref=${base}:latest-${arch}-cache" \
-            --provenance=false \
-            --tag "${repo}:${IMAGE_TAG}"
-          local_ref[$repo]="${repo}:${IMAGE_TAG}"
+          if [[ -n "${is_base[$repo]:-}" ]]; then
+            # this is a base image we want to re-use later, so push to local registry
+            docker buildx build . "${common[@]}" \
+              --tag "${local_reg}/${comp}:local" \
+              --push
+            local_ref[$repo]="${local_reg}/${comp}:local"
+          else
+            # leaf image, just build and load into daemon
+            docker buildx build . "${common[@]}" \
+              --tag "${repo}:${IMAGE_TAG}" \
+              --load
+          fi
+          # remove builder state, everything is in local registry now
+          docker buildx prune --all --force >/dev/null
+          report "after ${comp}"
           echo "::endgroup::"
-          df -h / | tail -1
         }
 
+        report "before build"
         if [[ "$REBUILD_CORE" == "true" ]]; then
           build base
           if [[ "$(yq 'length' <<<"$CUDA_COMPONENTS")" -gt 0 ]]; then build cuda; fi
@@ -76,4 +112,4 @@ runs:
         for comp in $(yq '.[]' <<<"$UBUNTU_COMPONENTS") $(yq '.[]' <<<"$CUDA_COMPONENTS"); do
           build "$comp"
         done
-        docker system df
+        docker image ls
