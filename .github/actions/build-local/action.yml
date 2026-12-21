@@ -4,8 +4,10 @@
 name: build-local
 description: >
   Build images on the runner without registry credentials (fork PRs).
-  Mirrors deploy-image (components.yml, build args, registry cache), but only
-  reads the cache and only pushes to the job-local registry at localhost:5000.
+  Mirrors deploy-image (components.yml, build args, registry cache), but only reads the cache. 
+  Components that other components use as a base image are pushed to the job-local registry at localhost:5000 (so later builds can use them as BASE_IMAGE). 
+  All other components are loaded straight into the local Docker daemon. 
+  The buildx builder is pruned after every build to keep disk usage down.  
   Resulting images are tagged `<repository>:<image-tag>` in the local Docker daemon.
 inputs:
   runner:
@@ -42,9 +44,26 @@ runs:
         set -euo pipefail
 
         if [[ "${RUNNER}" == *"-arm"* ]]; then arch=arm64; else arch=amd64; fi
+
+        # list of all components to iterate over
         cfg=alliander_robotics/components.yml
+
         local_reg=localhost:5000
         declare -A local_ref
+
+        # look for base images
+        declare -A is_base
+        while IFS= read -r b; do
+          [[ -n "$b" && "$b" != "null" ]] && is_base[$b]=1
+        done < <(yq '[.[].base_image] | unique | .[]' "$cfg")
+
+        # report disk usage during process
+        report() {
+          echo "--- disk usage: $1"
+          df -h /
+          docker system df
+          docker buildx du 2>/dev/null | tail -n 1 || true
+        }
 
         # build <component>
         build() {
@@ -56,21 +75,36 @@ runs:
           # fresh base/cuda if built, else public :latest
           base_ref="${local_ref[$base]:-${base}:latest}"
 
+          # re-usable arg
+          local -a common=(
+            --file "$dockerfile"
+            --build-arg "BASE_IMAGE=${base_ref}"
+            --build-arg "SRC_DIRECTORY=alliander_robotics"
+            --cache-from "type=registry,ref=${repo}:latest-${arch}-cache"
+            --cache-from "type=registry,ref=${base}:latest-${arch}-cache"
+          )
+
+
           echo "::group::Build ${comp} (${arch}) on ${base_ref}"
-          docker buildx build . \
-            --file "$dockerfile" \
-            --build-arg "BASE_IMAGE=${base_ref}" \
-            --build-arg "SRC_DIRECTORY=alliander_robotics" \
-            --cache-from "type=registry,ref=${repo}:latest-${arch}-cache" \
-            --cache-from "type=registry,ref=${base}:latest-${arch}-cache" \
-            --tag "${local_reg}/${comp}:local" \
-            --push
-          docker pull --quiet "${local_reg}/${comp}:local"
-          docker tag "${local_reg}/${comp}:local" "${repo}:${IMAGE_TAG}"
-          local_ref[$repo]="${local_reg}/${comp}:local"
+          if [[ -n "${is_base[$repo]:-}" ]]; then
+            # this is a base image we want to re-use later, so push to local registry
+            docker buildx build . "${common[@]}" \
+              --tag "${local_reg}/${comp}:local" \
+              --push
+            local_ref[$repo]="${local_reg}/${comp}:local"
+          else
+            # leaf image, just build and load into daemon
+            docker buildx build . "${common[@]}" \
+              --tag "${repo}:${IMAGE_TAG}" \
+              --load
+          fi
+          # remove builder state, everything is in local registry now
+          docker buildx prune --all --force >/dev/null
+          report "after ${comp}"
           echo "::endgroup::"
         }
 
+        report "before build"
         if [[ "$REBUILD_CORE" == "true" ]]; then
           build base
           if [[ "$(yq 'length' <<<"$CUDA_COMPONENTS")" -gt 0 ]]; then build cuda; fi
