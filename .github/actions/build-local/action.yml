@@ -28,10 +28,24 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - name: Setup Docker Buildx
-      uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
-      with:
-        driver-opts: network=host # reach the job-local registry at localhost:5000
+    - name: Enable containerd image store
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! docker info -f '{{ .DriverStatus }}' | grep -q 'io.containerd.snapshotter'; then
+          cfg=/etc/docker/daemon.json
+          sudo test -f "$cfg" || echo '{}' | sudo tee "$cfg" >/dev/null
+          sudo jq '. + {features: ((.features // {}) + {"containerd-snapshotter": true})}' "$cfg" \
+            | sudo tee "$cfg.new" >/dev/null
+          sudo mv "$cfg.new" "$cfg"
+          sudo systemctl restart docker
+          timeout 60 bash -c 'until docker info >/dev/null 2>&1; do sleep 1; done'
+        fi
+        docker version -f 'Docker Engine {{ .Server.Version }}'
+        docker info -f '{{ .DriverStatus }}' | grep -q 'io.containerd.snapshotter' \
+          || { echo "::error::containerd image store could not be enabled"; exit 1; }
+        # Use the daemon's own builder (docker driver), not a docker-container builder.
+        docker buildx use default
     - name: Build images
       shell: bash
       env:
@@ -48,21 +62,13 @@ runs:
         # list of all components to iterate over
         cfg=alliander_robotics/components.yml
 
-        local_reg=localhost:5000
         declare -A local_ref
-
-        # look for base images
-        declare -A is_base
-        while IFS= read -r b; do
-          [[ -n "$b" && "$b" != "null" ]] && is_base[$b]=1
-        done < <(yq '[.[].base_image] | unique | .[]' "$cfg")
 
         # report disk usage during process
         report() {
           echo "--- disk usage: $1"
           df -h /
           docker system df
-          docker buildx du 2>/dev/null | tail -n 1 || true
         }
 
         # build <component>
@@ -72,34 +78,20 @@ runs:
           repo=$(yq ".${comp}.repository" "$cfg")
           base=$(yq ".${comp}.base_image" "$cfg")
           dockerfile="alliander_robotics/$(yq ".${comp}.dockerfile" "$cfg")"
-          # fresh base/cuda if built, else public :latest
+          # fresh base/cuda if built in this job, else public :latest
           base_ref="${local_ref[$base]:-${base}:latest}"
 
-          # re-usable arg
-          local -a common=(
-            --file "$dockerfile"
-            --build-arg "BASE_IMAGE=${base_ref}"
-            --build-arg "SRC_DIRECTORY=alliander_robotics"
-            --cache-from "type=registry,ref=${repo}:latest-${arch}-cache"
-            --cache-from "type=registry,ref=${base}:latest-${arch}-cache"
-          )
-
-
           echo "::group::Build ${comp} (${arch}) on ${base_ref}"
-          if [[ -n "${is_base[$repo]:-}" ]]; then
-            # this is a base image we want to re-use later, so push to local registry
-            docker buildx build . "${common[@]}" \
-              --tag "${local_reg}/${comp}:local" \
-              --push
-            local_ref[$repo]="${local_reg}/${comp}:local"
-          else
-            # leaf image, just build and load into daemon
-            docker buildx build . "${common[@]}" \
-              --tag "${repo}:${IMAGE_TAG}" \
-              --load
-          fi
-          # remove builder state, everything is in local registry now
-          docker buildx prune --all --force >/dev/null
+          docker buildx build . \
+            --file "$dockerfile" \
+            --build-arg "BASE_IMAGE=${base_ref}" \
+            --build-arg "SRC_DIRECTORY=alliander_robotics" \
+            --cache-from "type=registry,ref=${repo}:latest-${arch}-cache" \
+            --cache-from "type=registry,ref=${base}:latest-${arch}-cache" \
+            --tag "${repo}:${IMAGE_TAG}" \
+            --load
+          local_ref[$repo]="${repo}:${IMAGE_TAG}"
+          docker builder prune --all --force >/dev/null
           report "after ${comp}"
           echo "::endgroup::"
         }
@@ -109,7 +101,9 @@ runs:
           build base
           if [[ "$(yq 'length' <<<"$CUDA_COMPONENTS")" -gt 0 ]]; then build cuda; fi
         fi
-        for comp in $(yq '.[]' <<<"$UBUNTU_COMPONENTS") $(yq '.[]' <<<"$CUDA_COMPONENTS"); do
+
+        # build CUDA components while disk is emptier
+        for comp in $(yq '.[]' <<<"$CUDA_COMPONENTS") $(yq '.[]' <<<"$UBUNTU_COMPONENTS"); do
           build "$comp"
         done
         docker image ls
