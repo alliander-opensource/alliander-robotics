@@ -13,6 +13,14 @@ from mashumaro.mixins.json import DataClassJSONMixin
 from mashumaro.types import Discriminator
 
 
+class TestClass:
+    """Just so all the builds run."""
+
+    def __init__(self) -> None:
+        """Docstring McDocstringface."""
+        pass
+
+
 def link(
     parent_platform: Platform,
     child_platform: Platform,
