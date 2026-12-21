@@ -393,27 +393,19 @@ class PredefinedConfigurations:
     def config_behaviortree_nav(self) -> None:  # noqa: D102
         # Robot:
         vehicle = Vehicle("panther", (0, 0, 0.2))
-        vehicle.charging_receiver = True
-        vehicle.e_stop_initial_state = False
         vehicle.bt_config = BehaviorTreeConfig(tree="PatrolAndCharge")
-        vehicle.nav2_config.controller = "mppi"
+        vehicle.e_stop_initial_state = False
+        vehicle.charging_receiver = True
         vehicle.nav2_config.navigation = True
         vehicle.nav2_config.manager = True
         vehicle.nav2_config.gps = True
+        vehicle.nav2_config.docking = True
+        vehicle.nav2_config.docking_staging_offset = -1.2
+        vehicle.nav2_config.docking_final_offset = -0.60
         vehicle.nav2_config.window_size = 150
 
-        lidar = Lidar(
-            "velodyne",
-            position=(0.13, 0.17, 0.18),
-        )
-        gps = GPS(
-            "ublox",
-            (-0.21, -0.2, 0.19),
-            namespace="ublox",
-            operation_mode="rover",
-            ntrip_config=NtripConfig(),
-            usb_device="PANTHER",
-        )
+        lidar = Lidar("velodyne", position=(0.13, 0.17, 0.18))
+        gps = GPS("ublox", (-0.21, -0.2, 0.19), namespace="ublox", usb_device="PANTHER")
         imu = IMU("xsens", position=(0.16, -0.09, 0.155), orientation=(90, 0, -90))
         camera = Camera("zed", (0.08, 0, 0.4), orientation=(0, 10, 0))
         camera.simulate_high_resolution = True
@@ -423,7 +415,7 @@ class PredefinedConfigurations:
         link(vehicle, camera)
 
         # Charging station:
-        station = ChargingStation("wibotic", (1, 0, 0))
+        station = ChargingStation("wibotic", (0, 5, 0))
         tag = Apriltag(
             "tag",
             (0.2, 0.0, 0.9),

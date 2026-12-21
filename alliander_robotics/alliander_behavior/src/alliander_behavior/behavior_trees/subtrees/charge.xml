@@ -7,32 +7,63 @@ SPDX-License-Identifier: Apache-2.0
 <root BTCPP_format="4">
   <BehaviorTree ID="Charge">
     <Sequence>
-      <!-- Temporarily off, so that robot always wants to charge: -->
-      <!-- <IsBatteryBelow threshold="{@battery_threshold_low}"
-      percentage_scale="{@battery_percentage_scale}"/> -->
 
-      <Fallback>
-        <Sequence _failureIf="dock_pose_available">
-          <Sequence>
-            <PublishStatus message="Charging required, but no dock pose available." />
-            <Sleep msec="5000" />
-          </Sequence>
-        </Sequence>
-
+      <!-- Initialize state variables once: -->
+      <RunOnce then_skip="true">
         <Sequence>
-          <Fallback>
-            <Sequence>
-              <NavigateToPose pose="{pose_dock}" />
-              <CallTriggerAction action_name="nav2_manager/dock_robot" />
-              <Sleep msec="5000" />
-            </Sequence>
-            <Sequence>
-              <PublishStatus message="Charging required, but failed to go to goal pose." />
-              <Sleep msec="5000" />
-            </Sequence>
-          </Fallback>
+          <PublishStatus message="Initializing charge sequence variables." />
+          <Script code="success_navigation := false; success_docking := false" />
+        </Sequence>
+      </RunOnce>
+
+      <!-- Check if battery is below threshold: -->
+      <IsBatteryBelow threshold="{@battery_threshold_low}"
+        percentage_scale="{@battery_percentage_scale}" />
+
+      <!-- Notify if no dock pose is set: -->
+      <Sequence _skipIf="dock_pose_available">
+        <PublishStatus message="Charging required, but no dock pose available." />
+        <Sleep msec="5000" />
+      </Sequence>
+
+      <!-- Navigate to dock if pose is available and not already docked: -->
+      <Fallback _skipIf="!dock_pose_available || success_docking">
+        <Sequence>
+          <NavigateToPose pose="{pose_dock}" />
+          <Script code="success_navigation := true" />
+        </Sequence>
+        <Sequence>
+          <PublishStatus message="Charging required, but failed to navigate to dock." />
+          <Script code="success_navigation := false" />
         </Sequence>
       </Fallback>
+
+      <!-- Dock the robot if navigation was successful and not already docked: -->
+      <Fallback _skipIf="!success_navigation || success_docking">
+        <Sequence>
+          <CallTriggerAction action_name="nav2_manager/dock_robot" />
+          <Script code="success_docking := true" />
+        </Sequence>
+        <Sequence>
+          <PublishStatus message="Charging required, but failed to do docking." />
+          <Script code="success_docking := false" />
+        </Sequence>
+      </Fallback>
+
+      <!-- Wait until charged if docked: -->
+      <Sequence _skipIf="!success_docking">
+        <SubTree ID="WaitUntilCharged" _autoremap="true" />
+      </Sequence>
+
+      <!-- Undock the robot if docked: -->
+      <Fallback _skipIf="!success_docking">
+        <Sequence>
+          <CallTriggerAction action_name="nav2_manager/undock_robot" />
+          <Script code="success_navigation := false; success_docking := false" />
+        </Sequence>
+        <PublishStatus message="Failed to undock the robot." />
+      </Fallback>
+
     </Sequence>
   </BehaviorTree>
 </root>
