@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Alliander N. V.
 SPDX-License-Identifier: Apache-2.0
 -->
 <root BTCPP_format="4">
-  <BehaviorTree ID="Charge">
+  <BehaviorTree ID="ChargeIfRequired">
     <Sequence>
 
       <!-- Initialize state variables once: -->
@@ -20,21 +20,16 @@ SPDX-License-Identifier: Apache-2.0
       <IsBatteryBelow threshold="{@battery_threshold_low}"
         percentage_scale="{@battery_percentage_scale}" />
 
-      <!-- Notify if no dock pose is set: -->
-      <Sequence _skipIf="dock_pose_available">
-        <PublishStatus message="Charging required, but no dock pose available." />
-        <Sleep msec="5000" />
-      </Sequence>
-
-      <!-- Navigate to dock if pose is available and not already docked: -->
-      <Fallback _skipIf="!dock_pose_available || success_docking">
+      <!-- Navigate to dock if pose if not docked: -->
+      <Fallback _skipIf="success_navigation">
         <Sequence>
           <NavigateToPose pose="{pose_dock}" />
           <Script code="success_navigation := true" />
         </Sequence>
         <Sequence>
-          <PublishStatus message="Charging required, but failed to navigate to dock." />
-          <Script code="success_navigation := false" />
+          <PublishStatus
+            message="Charging required, but failed to navigate to dock. Is the dock pose set?" />
+          <Sleep msec="5000" />
         </Sequence>
       </Fallback>
 
@@ -45,8 +40,9 @@ SPDX-License-Identifier: Apache-2.0
           <Script code="success_docking := true" />
         </Sequence>
         <Sequence>
-          <PublishStatus message="Charging required, but failed to do docking." />
-          <Script code="success_docking := false" />
+          <PublishStatus
+            message="Charging required, but failed to do docking. Is the apriltag visible?" />
+          <Sleep msec="5000" />
         </Sequence>
       </Fallback>
 
