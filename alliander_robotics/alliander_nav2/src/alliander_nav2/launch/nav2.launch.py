@@ -449,6 +449,12 @@ def launch_setup(context: LaunchContext) -> list:  # noqa: PLR0912, PLR0915
         ],
     )
 
+    docking_manager = Node(
+        package="alliander_nav2",
+        executable="docking_manager",
+        namespace=namespace_vehicle,
+    )
+
     nav2_manager = Node(
         package="alliander_nav2",
         executable="nav2_manager.py",
@@ -486,6 +492,7 @@ def launch_setup(context: LaunchContext) -> list:  # noqa: PLR0912, PLR0915
         )
         if nav2.gps
         else SKIP,
+        Register.on_start(docking_manager, context) if nav2.docking else SKIP,
         Register.on_log(nav2_manager, "Controller is ready.", context)
         if nav2.manager
         else SKIP,

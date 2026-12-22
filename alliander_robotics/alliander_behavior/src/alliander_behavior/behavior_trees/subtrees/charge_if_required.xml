@@ -36,7 +36,7 @@ SPDX-License-Identifier: Apache-2.0
       <!-- Dock the robot if navigation was successful and not already docked: -->
       <Fallback _skipIf="!success_navigation || success_docking">
         <Sequence>
-          <CallTriggerAction action_name="nav2_manager/dock_robot" />
+          <CallTriggerAction action_name="docking_manager/dock_robot" />
           <Script code="success_docking := true" />
         </Sequence>
         <Sequence>
@@ -54,7 +54,7 @@ SPDX-License-Identifier: Apache-2.0
       <!-- Undock the robot if docked: -->
       <Fallback _skipIf="!success_docking">
         <Sequence>
-          <CallTriggerAction action_name="nav2_manager/undock_robot" />
+          <CallTriggerAction action_name="docking_manager/undock_robot" />
           <Script code="success_navigation := false; success_docking := false" />
         </Sequence>
         <PublishStatus message="Failed to undock the robot." />

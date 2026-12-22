@@ -397,7 +397,7 @@ class PredefinedConfigurations:
         vehicle.e_stop_initial_state = False
         vehicle.charging_receiver = True
         vehicle.nav2_config.navigation = True
-        vehicle.nav2_config.manager = True
+        vehicle.nav2_config.manager = False
         vehicle.nav2_config.gps = True
         vehicle.nav2_config.docking = True
         vehicle.nav2_config.docking_staging_offset = -1.2
