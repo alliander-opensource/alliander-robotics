@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Alliander N. V.
+#
+# SPDX-License-Identifier: Apache-2.0
+services:
+  alliander_qbsofthand:
+    image: allianderrobotics/qbsofthand
+    container_name: alliander_qbsofthand
+    restart: unless-stopped
+    network_mode: host
+    # Required for the serial port of the hand (/dev/ttyACM0), also with hotplug
+    privileged: true
+    mem_limit: 2gb
+    tty: true
+    env_file:
+      - .env
+    volumes:
+      - "/dev:/dev"
+    command:
+      ["/bin/bash", "-c", "ros2 launch alliander_qbsofthand qbsofthand.launch.py"]

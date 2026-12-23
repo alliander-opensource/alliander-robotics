@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+
+<!--
+
+SPDX-FileCopyrightText: Alliander N. V.
+
+SPDX-License-Identifier: Apache-2.0
+
+-->
+
+<robot name="2dof_chain_hand" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find qbhand_description)/urdf/qbhand.utils.xacro"/>
+  <link name="root_link"/>
+  <xacro:build_hand_from_yaml configuration="qbhand_right" namespace="qbhand1" parent="root">
+    <origin xyz="1 0 0" rpy="0 0 0"/>
+  </xacro:build_hand_from_yaml>
+  <xacro:build_hand_from_yaml configuration="qbhand_right" namespace="qbhand3" parent="root">
+    <origin xyz="-1 0 0" rpy="0 0 0"/>
+  </xacro:build_hand_from_yaml>
+</robot>
