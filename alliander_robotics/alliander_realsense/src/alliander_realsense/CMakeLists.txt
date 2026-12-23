@@ -11,8 +11,8 @@ find_package(ament_cmake_python REQUIRED)
 
 # Shared folders:
 install(
-  DIRECTORY launch
-  DESTINATION share/${PROJECT_NAME}
+        DIRECTORY launch
+        DESTINATION share/${PROJECT_NAME}
 )
 
 ament_package()
