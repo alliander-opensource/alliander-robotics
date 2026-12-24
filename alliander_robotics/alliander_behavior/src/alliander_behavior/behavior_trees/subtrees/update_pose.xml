@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: Alliander N. V.
+
+SPDX-License-Identifier: Apache-2.0
+-->
+<root BTCPP_format="4">
+  <BehaviorTree ID="UpdatePose">
+    <Sequence>
+      <ReceiveGeoPose topic_name="{topic}" latitude="{latitude}" longitude="{longitude}"
+        orientation="{orientation}" />
+      <FromLL latitude="{latitude}" longitude="{longitude}" map_point="{map_point}" />
+      <MakePose point="{map_point}" orientation="{orientation}" frame_id="map"
+        pose="{pose}" />
+      <Script code="_message:= 'Updated pose from topic: ' + topic" />
+      <PublishStatus message="{_message}" />
+    </Sequence>
+  </BehaviorTree>
+</root>

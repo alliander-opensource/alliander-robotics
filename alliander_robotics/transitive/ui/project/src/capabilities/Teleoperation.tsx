@@ -43,9 +43,9 @@ export function Teleoperation({
             ssl="true"
             count="1"
             disabledeviceverification="true"
-            type="rostopic"
+            type="rostopic-compressed"
             rosversion="2"
-            source={`/${camera}/color/image`}
+            source={`/${camera}/color/image/compressed`}
             hardware="nvidia"
             control_topic="/joy"
             control_type="sensor_msgs/Joy"

@@ -35,7 +35,7 @@ def download_map(lon: float, lat: float) -> None:
     """
     logger.info(colored("Downloading map data from OpenStreetMap...", "dark_grey"))
     geo = Geod(ellps="WGS84")
-    distance = 100  # meters
+    distance = 20  # meters
 
     lats = []
     longs = []

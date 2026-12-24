@@ -15,6 +15,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(geographic_msgs REQUIRED)
 find_package(diagnostic_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(nav2_msgs REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
@@ -40,6 +41,18 @@ install(
   DIRECTORY launch config
   DESTINATION share/${PROJECT_NAME}
 )
+
+# docking_manager_node
+add_executable(docking_manager src/docking_manager.cpp)
+ament_target_dependencies(docking_manager
+  rclcpp
+  rclcpp_action
+  tf2_ros
+  tf2_geometry_msgs
+  nav2_msgs
+  alliander_interfaces
+)
+install(TARGETS docking_manager DESTINATION lib/${PROJECT_NAME})
 
 # keepout_zone_manager_node
 include_directories(include)

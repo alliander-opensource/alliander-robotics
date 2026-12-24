@@ -2,7 +2,7 @@
 //
 // # SPDX-License-Identifier: Apache-2.0
 
-import HomeIcon from "@mui/icons-material/Home";
+import ElectricBolt from "@mui/icons-material/ElectricBolt";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import StopIcon from "@mui/icons-material/Stop";
 import Button from "@mui/material/Button";
@@ -19,6 +19,7 @@ export function ControlPanel({ ros }: Readonly<{ ros: Ros }>) {
   const { ready, callService } = useRos();
 
   const [pressed_estop, setPressed_estop] = useState(false);
+  const [pressed_go_home, setPressed_go_home] = useState(false);
 
   const estop_toggle = (ros: Ros) => {
     setPressed_estop(true);
@@ -33,6 +34,14 @@ export function ControlPanel({ ros }: Readonly<{ ros: Ros }>) {
   const estopLabel = ros.subscriptions.estop
     ? "Release emergency stop"
     : "Trigger emergency stop";
+
+  const trigger_go_home = (ros: Ros) => {
+    setPressed_go_home(true);
+
+    callService<TriggerResponse>(ros.services.trigger_charging, {})
+      .catch((err) => console.error("trigger_charging failed", err))
+      .finally(() => setPressed_go_home(false));
+  };
 
   return (
     <Card className="panelRow">
@@ -51,15 +60,15 @@ export function ControlPanel({ ros }: Readonly<{ ros: Ros }>) {
             </Button>
           </span>
         </Tooltip>
-        <Tooltip title="Return home">
+        <Tooltip title="Trigger charging">
           <span>
             <Button
               variant="contained"
-              aria-label="Return home"
-              onClick={() => {}}
-              disabled
+              aria-label="Go charging"
+              onClick={() => trigger_go_home(ros)}
+              disabled={!ready || pressed_go_home}
             >
-              <HomeIcon />
+              <ElectricBolt />
             </Button>
           </span>
         </Tooltip>

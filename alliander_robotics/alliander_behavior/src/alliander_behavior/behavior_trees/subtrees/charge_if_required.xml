@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: Alliander N. V.
+
+SPDX-License-Identifier: Apache-2.0
+-->
+<root BTCPP_format="4">
+  <BehaviorTree ID="ChargeIfRequired">
+    <Sequence>
+
+      <!-- Initialize state variables once: -->
+      <RunOnce then_skip="true">
+        <Sequence>
+          <PublishStatus message="Initializing charge sequence variables." />
+          <Script code="success_navigation := false; success_docking := false" />
+        </Sequence>
+      </RunOnce>
+
+      <Fallback>
+	<!-- Check if battery is below threshold: -->
+	<IsBatteryBelow threshold="{@battery_threshold_low}"
+	  percentage_scale="{@battery_percentage_scale}" />
+	<!-- Or a "go charge" command was received -->
+        <TriggerReceived name="ChargeRequested" service_name="trigger_charging" />
+      </Fallback>
+
+      <!-- Navigate to dock if pose if not docked: -->
+      <Fallback _skipIf="success_navigation">
+        <Sequence>
+          <NavigateToPose pose="{pose_dock}" />
+          <Script code="success_navigation := true" />
+        </Sequence>
+        <Sequence>
+          <PublishStatus
+            message="Charging required, but failed to navigate to dock. Is the dock pose set?" />
+          <Sleep msec="5000" />
+        </Sequence>
+      </Fallback>
+
+      <!-- Dock the robot if navigation was successful and not already docked: -->
+      <Fallback _skipIf="!success_navigation || success_docking">
+        <Sequence>
+          <CallTriggerAction action_name="docking_manager/dock_robot" />
+          <Script code="success_docking := true" />
+        </Sequence>
+        <Sequence>
+          <PublishStatus
+            message="Charging required, but failed to do docking. Is the apriltag visible?" />
+          <Sleep msec="5000" />
+        </Sequence>
+      </Fallback>
+
+      <!-- Wait until charged if docked: -->
+      <Sequence _skipIf="!success_docking">
+        <SubTree ID="WaitUntilCharged" _autoremap="true" />
+      </Sequence>
+
+      <!-- Undock the robot if docked: -->
+      <Fallback _skipIf="!success_docking">
+        <Sequence>
+          <CallTriggerAction action_name="docking_manager/undock_robot" />
+          <Script code="success_navigation := false; success_docking := false" />
+        </Sequence>
+        <PublishStatus message="Failed to undock the robot." />
+      </Fallback>
+
+    </Sequence>
+  </BehaviorTree>
+</root>
