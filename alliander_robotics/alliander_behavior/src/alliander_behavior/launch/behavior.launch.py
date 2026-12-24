@@ -86,6 +86,7 @@ def launch_setup(context: LaunchContext) -> list:
             ("waypoints", "gps_waypoints"),
             ("battery_status", "battery/battery_status"),
             ("stop_navigation", "navigation/stop"),
+            ("trigger_charging", "navigation/trigger_charging"),
         ],
     )
     return [

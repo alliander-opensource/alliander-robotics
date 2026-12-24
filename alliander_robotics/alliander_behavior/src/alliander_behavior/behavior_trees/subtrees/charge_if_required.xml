@@ -16,9 +16,13 @@ SPDX-License-Identifier: Apache-2.0
         </Sequence>
       </RunOnce>
 
-      <!-- Check if battery is below threshold: -->
-      <IsBatteryBelow threshold="{@battery_threshold_low}"
-        percentage_scale="{@battery_percentage_scale}" />
+      <Fallback>
+	<!-- Check if battery is below threshold: -->
+	<IsBatteryBelow threshold="{@battery_threshold_low}"
+	  percentage_scale="{@battery_percentage_scale}" />
+	<!-- Or a "go charge" command was received -->
+        <TriggerReceived name="ChargeRequested" service_name="trigger_charging" />
+      </Fallback>
 
       <!-- Navigate to dock if pose if not docked: -->
       <Fallback _skipIf="success_navigation">
